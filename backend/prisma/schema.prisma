@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  GUEST
+  STAFF
+  MANAGER
+  OWNER
+}
+
+enum LocationCode {
+  POIANA_AVRIGULUI
+  GREEN_GARDEN
+}
+
+enum ServiceType {
+  ACCOMMODATION
+  RESTAURANT
+  BAR
+  OTHER
+}
+
+enum TransactionStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+  PARTIALLY_REFUNDED
+}
+
+enum LedgerEventType {
+  SIGNUP_BONUS
+  FIRST_VISIT_BONUS
+  OTHER_LOCATION_BONUS
+  PURCHASE_EARN
+  VOUCHER_REDEEM
+  VOUCHER_EXPIRE_REFUND
+  LOT_EXPIRE
+  CANCELLATION_CLAWBACK
+}
+
+enum VoucherStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  INVALIDATED
+}
+
+enum FraudAlertType {
+  DAILY_GUEST_LIMIT
+  WEEKLY_STAFF_GUEST_PAIR
+  HIGH_AMOUNT_PENDING
+  DUPLICATE_SCAN_SUSPECT
+}
+
+model Location {
+  id           String                @id @default(cuid())
+  code         LocationCode          @unique
+  name         String
+  description  String?
+  users        User[]
+  transactions PurchaseTransaction[]
+  vouchersUsed Voucher[]
+  campaigns    Campaign[]
+  fraudAlerts  FraudAlert[]
+  ledgerItems  LoyaltyLedger[]
+  createdAt    DateTime              @default(now())
+}
+
+model User {
+  id                   String                @id @default(cuid())
+  email                String                @unique
+  phone                String                @unique
+  name                 String
+  passwordHash         String
+  role                 Role                  @default(GUEST)
+  isActive             Boolean               @default(true)
+  consentAccepted      Boolean               @default(false)
+  consentAt            DateTime?
+  qrToken              String                @unique
+  debtPoints           Int                   @default(0)
+  locationId           String?
+  location             Location?             @relation(fields: [locationId], references: [id])
+  pointLots            PointLot[]
+  guestTransactions    PurchaseTransaction[] @relation("GuestTransactions")
+  staffTransactions    PurchaseTransaction[] @relation("StaffTransactions")
+  approvedTransactions PurchaseTransaction[] @relation("ApprovedTransactions")
+  cancelledTransactions PurchaseTransaction[] @relation("CancelledTransactions")
+  ledgerEntries        LoyaltyLedger[]       @relation("GuestLedger")
+  actedLedgerEntries   LoyaltyLedger[]       @relation("ActorLedger")
+  vouchers             Voucher[]             @relation("GuestVouchers")
+  vouchersScanned      Voucher[]             @relation("StaffVouchers")
+  campaignsCreated     Campaign[]
+  fraudAlertsAsGuest   FraudAlert[]          @relation("AlertGuest")
+  fraudAlertsAsStaff   FraudAlert[]          @relation("AlertStaff")
+  notifications        Notification[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@index([phone])
+  @@index([role, locationId])
+}
+
+model PointLot {
+  id                  String          @id @default(cuid())
+  guestId             String
+  guest               User            @relation(fields: [guestId], references: [id])
+  sourceTransactionId String?
+  sourceType          LedgerEventType
+  originalPoints      Int
+  remainingPoints     Int
+  earnedAt            DateTime        @default(now())
+  expiresAt           DateTime
+  expiryNotified30d   Boolean         @default(false)
+  expiredProcessed    Boolean         @default(false)
+  ledgerEntries       LoyaltyLedger[]
+
+  @@index([guestId, expiresAt])
+  @@index([guestId, remainingPoints])
+}
+
+model PurchaseTransaction {
+  id                 String            @id @default(cuid())
+  guestId            String
+  guest              User              @relation("GuestTransactions", fields: [guestId], references: [id])
+  staffId            String
+  staff              User              @relation("StaffTransactions", fields: [staffId], references: [id])
+  locationId         String
+  location           Location          @relation(fields: [locationId], references: [id])
+  serviceType        ServiceType       @default(ACCOMMODATION)
+  receiptRef         String?
+  grossAmount        Decimal           @db.Decimal(10, 2)
+  excludedAmount     Decimal           @default(0) @db.Decimal(10, 2)
+  eligibleAmount     Decimal           @db.Decimal(10, 2)
+  campaignId         String?
+  campaign           Campaign?         @relation(fields: [campaignId], references: [id])
+  campaignMultiplier Int               @default(1)
+  pointsCalculated   Int
+  status             TransactionStatus
+  approvedById       String?
+  approvedBy         User?             @relation("ApprovedTransactions", fields: [approvedById], references: [id])
+  approvedAt         DateTime?
+  cancelledAmount    Decimal           @default(0) @db.Decimal(10, 2)
+  cancelledPoints    Int               @default(0)
+  cancellationReason String?
+  cancelledById      String?
+  cancelledBy        User?             @relation("CancelledTransactions", fields: [cancelledById], references: [id])
+  cancelledAt        DateTime?
+  ledgerEntries      LoyaltyLedger[]
+  fraudAlerts        FraudAlert[]
+  createdAt          DateTime          @default(now())
+
+  @@index([guestId, createdAt])
+  @@index([staffId, guestId, createdAt])
+  @@index([locationId, status])
+}
+
+model LoyaltyLedger {
+  id            String               @id @default(cuid())
+  guestId       String
+  guest         User                 @relation("GuestLedger", fields: [guestId], references: [id])
+  locationId    String?
+  location      Location?            @relation(fields: [locationId], references: [id])
+  actorUserId   String?
+  actorUser     User?                @relation("ActorLedger", fields: [actorUserId], references: [id])
+  transactionId String?
+  transaction   PurchaseTransaction? @relation(fields: [transactionId], references: [id])
+  voucherId     String?
+  voucher       Voucher?             @relation(fields: [voucherId], references: [id])
+  lotId         String?
+  lot           PointLot?            @relation(fields: [lotId], references: [id])
+  eventType     LedgerEventType
+  pointsDelta   Int
+  balanceAfter  Int
+  note          String
+  createdAt     DateTime             @default(now())
+
+  @@index([guestId, createdAt])
+}
+
+model Reward {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  title          String
+  description    String
+  pointsCost     Int
+  discountAmount Int?
+  isActive       Boolean   @default(true)
+  vouchers       Voucher[]
+}
+
+model Voucher {
+  id                String          @id @default(cuid())
+  code              String          @unique
+  guestId           String
+  guest             User            @relation("GuestVouchers", fields: [guestId], references: [id])
+  rewardId          String
+  reward            Reward          @relation(fields: [rewardId], references: [id])
+  pointsSpent       Int
+  lotAllocations    Json
+  status            VoucherStatus   @default(ACTIVE)
+  issuedAt          DateTime        @default(now())
+  expiresAt         DateTime
+  usedAt            DateTime?
+  usedLocationId    String?
+  usedLocation      Location?       @relation(fields: [usedLocationId], references: [id])
+  usedByStaffId     String?
+  usedByStaff       User?           @relation("StaffVouchers", fields: [usedByStaffId], references: [id])
+  invalidatedReason String?
+  ledgerEntries     LoyaltyLedger[]
+
+  @@index([guestId, status])
+  @@index([code])
+}
+
+model Campaign {
+  id           String                @id @default(cuid())
+  name         String
+  description  String?
+  multiplier   Int                   @default(2)
+  startDate    DateTime
+  endDate      DateTime
+  weekdaysOnly Boolean               @default(false)
+  locationId   String?
+  location     Location?             @relation(fields: [locationId], references: [id])
+  createdById  String
+  createdBy    User                  @relation(fields: [createdById], references: [id])
+  isActive     Boolean               @default(true)
+  transactions PurchaseTransaction[]
+  createdAt    DateTime              @default(now())
+}
+
+model HolidayDate {
+  id   String   @id @default(cuid())
+  date DateTime @unique @db.Date
+  name String
+}
+
+model FraudAlert {
+  id            String               @id @default(cuid())
+  type          FraudAlertType
+  locationId    String
+  location      Location             @relation(fields: [locationId], references: [id])
+  guestId       String
+  guest         User                 @relation("AlertGuest", fields: [guestId], references: [id])
+  staffId       String
+  staff         User                 @relation("AlertStaff", fields: [staffId], references: [id])
+  transactionId String?
+  transaction   PurchaseTransaction? @relation(fields: [transactionId], references: [id])
+  message       String
+  acknowledged  Boolean              @default(false)
+  createdAt     DateTime             @default(now())
+
+  @@index([acknowledged, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  title     String
+  body      String
+  type      String
+  readAt    DateTime?
+  emailSent Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}

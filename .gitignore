@@ -1,4 +1,10 @@
-.claude/*
-!.claude/skills/
-!.claude/agents/
-.claude/worktrees/
+node_modules/
+dist/
+coverage/
+.env
+*.log
+.DS_Store
+backend/node_modules/
+backend/dist/
+frontend/node_modules/
+frontend/dist/
