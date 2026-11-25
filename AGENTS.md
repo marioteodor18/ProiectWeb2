@@ -76,32 +76,48 @@ without new evidence. A rejected proposal is added there with the reason.
 <!-- graffino-agentic:end -->
 
 ## 1. What this repo is
-Web application project (ProiectWeb2).
-All server-side services, dependencies and databases run in Docker containers.
+Full-stack loyalty web application (**ProiectWeb2**) for **Pensiunea Poiana Avrigului** (11 rooms + restaurant) and **Green Garden Avrig** (5 rooms).
+All server-side services, dependencies, mail testing, and databases run in Docker containers (`D-001`, `D-002`).
 
 ## 2. Stack and commands
-Docker, Docker Compose. (Specific application language/framework pending decision Q-001)
+Docker, Docker Compose, Node.js (Express + TypeScript + Prisma), PostgreSQL 16, React + Vite + Tailwind CSS.
 
 ```bash
-# not run: docker-compose.yml will be added once backend stack is selected (Q-001)
-docker compose up -d
+# Start full containerized stack (db, mailpit, backend, frontend)
+docker compose up -d --build
 docker compose ps
 docker compose down
+
+# Backend tests and type-check (from backend/)
+npm test
+npm run build
+
+# Frontend type-check and production build (from frontend/)
+npm run build
+
+# Ledger validation (from repo root)
+python docs/agents/tools/ledger-lint.py --fix
 ```
+*(Screenshot command pending Q-003)*
 
 ## 3. Layout
-- `docs/agents/`: Decisions, patterns, contracts, architecture, and agent instructions.
+- `backend/`: Express + TypeScript API, Prisma schema & seed (`prisma/`), Vitest tests (`tests/`), Dockerfile.
+- `frontend/`: React + Vite + Tailwind CSS UI (`src/`), Nginx config, Dockerfile.
+- `docs/agents/`: Decisions, patterns, contracts, architecture, and ledger lint tools.
+- `docs/design/`: Design guardrails, CSS token documentation (`DESIGN.md`), and UI registry (`registry.yaml`).
 - `.claude/` & `.agents/`: Planner and builder agent roles and skills.
 
 ## 4. Rules for this repo
-- All server services, databases, and background tasks must run containerized using Docker (D-001).
-- No secrets, API keys, or credentials stored in repository code or Docker images.
+- All server services, databases, and background tasks must run containerized using Docker (`D-001`).
+- Follow all loyalty domain rules in `D-003` and demo UI rules in `D-004`.
+- No secrets, API keys, or credentials stored in repository code or Docker images (use `.env` locally, `.env.example` in git).
 
 ## 5. Release
-Branch: `main`. Local commits only; push to remote repository on explicit user approval.
+Branch: `main`. Local commits on feature branches; push or merge to `main` only on explicit user approval.
 
 ## 6. Definition of done
-- Server containers start and report healthy via `docker compose up -d`.
-- Unit and integration tests pass (once framework/test suite is configured).
-- Definition-of-done checks and linting pass.
-- New practices recorded as candidate patterns; open points recorded as Q- entries.
+- Backend unit/domain tests pass (`cd backend && npm test`).
+- Backend TypeScript compiles (`cd backend && npm run build`).
+- Frontend TypeScript & Vite build pass (`cd frontend && npm run build`).
+- Ledger lint passes (`python docs/agents/tools/ledger-lint.py --fix`).
+- Server containers start and report healthy via `docker compose up -d --build` (requires Docker Desktop running).

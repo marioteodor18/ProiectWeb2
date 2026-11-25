@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #efece4;
+  --color-text: #18211b;
+  --color-text-muted: #4b5a50;
+  --color-border: #d8d4c8;
+  --color-brand: #1b5e3c;
+  --color-brand-hover: #14482e;
+  --color-brand-fg: #ffffff;
+  --color-accent-soft: #e4f2ea;
+  --color-warning-bg: #fef3c7;
+  --color-warning-border: #d97706;
+  --color-warning-text: #78350f;
+  --color-danger-bg: #fee2e2;
+  --color-danger-border: #dc2626;
+  --color-danger-text: #7f1d1d;
+  --color-success-bg: #dcfce7;
+  --color-success-border: #16a34a;
+  --color-success-text: #14532d;
+  --color-tier-bronze: #9a5b25;
+  --color-tier-silver: #475569;
+  --color-tier-gold: #a16207;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --shadow-card: 0 2px 10px rgba(24, 33, 27, 0.06);
+  --motion-fast: 150ms;
+}
+
+.dark {
+  --color-bg: #0f1612;
+  --color-surface: #17211c;
+  --color-surface-muted: #1f2d25;
+  --color-text: #f3f5f2;
+  --color-text-muted: #a6b5aa;
+  --color-border: #2c3e34;
+  --color-brand: #34d399;
+  --color-brand-hover: #10b981;
+  --color-brand-fg: #072013;
+  --color-accent-soft: #123524;
+  --color-warning-bg: #3b2608;
+  --color-warning-border: #f59e0b;
+  --color-warning-text: #fde68a;
+  --color-danger-bg: #3f1215;
+  --color-danger-border: #f87171;
+  --color-danger-text: #fecaca;
+  --color-success-bg: #0f2f1c;
+  --color-success-border: #4ade80;
+  --color-success-text: #bbf7d0;
+  --color-tier-bronze: #e09f67;
+  --color-tier-silver: #cbd5e1;
+  --color-tier-gold: #facc15;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  margin: 0;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-poiana}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-poiana_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-poiana_loyalty}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-poiana} -d ${POSTGRES_DB:-poiana_loyalty}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-poiana}:${POSTGRES_PASSWORD:-poiana_dev_pass}@db:5432/${POSTGRES_DB:-poiana_loyalty}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-poiana-avrigului-dev-secret-change-in-prod-2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-5173}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: fidelizare@poianaavrigului.ro
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
+volumes:
+  pg_data:

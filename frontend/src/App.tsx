@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react';
+import { LogOut, Moon, Sun, Trees } from 'lucide-react';
+import { AuthScreen } from './components/AuthScreen';
+import { GuestPortal } from './components/GuestPortal';
+import { ManagerPanel } from './components/ManagerPanel';
+import { OwnerDashboard } from './components/OwnerDashboard';
+import { StaffPOS } from './components/StaffPOS';
+import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
+import { AuthUser, LocationItem } from './types/loyalty';
+
+type ViewMode = 'guest' | 'staff' | 'manager' | 'owner';
+
+function defaultViewForRole(role: AuthUser['role']): ViewMode {
+  if (role === 'OWNER') return 'owner';
+  if (role === 'MANAGER') return 'manager';
+  if (role === 'STAFF') return 'staff';
+  return 'guest';
+}
+
+export function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
+  const [view, setView] = useState<ViewMode>('guest');
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [dark, setDark] = useState(() => localStorage.getItem('pw2_theme') === 'dark');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    localStorage.setItem('pw2_theme', dark ? 'dark' : 'light');
+  }, [dark]);
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const locRes = await apiFetch<{ locations: LocationItem[] }>('/api/locations');
+        setLocations(locRes.locations);
+      } catch {
+        // Non-blocking if backend still starting
+      }
+
+      const token = getStoredToken();
+      if (!token) {
+        setCheckingSession(false);
+        return;
+      }
+
+      try {
+        const me = await apiFetch<AuthUser>('/api/auth/me');
+        setUser(me);
+        setView(defaultViewForRole(me.role));
+      } catch {
+        setStoredToken(null);
+      } finally {
+        setCheckingSession(false);
+      }
+    }
+    init();
+  }, []);
+
+  function handleLogout() {
+    setStoredToken(null);
+    setUser(null);
+  }
+
+  return (
+    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
+      <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <Trees className="h-5 w-5 text-[var(--color-brand)]" />
+            <span className="text-sm font-bold sm:text-base">
+              Poiana Avrigului &amp; Green Garden
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {user && (
+              <div className="hidden flex-wrap gap-1 sm:flex">
+                {user.role === 'OWNER' && (
+                  <button
+                    type="button"
+                    onClick={() => setView('owner')}
+                    className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
+                      view === 'owner'
+                        ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                        : 'hover:bg-[var(--color-surface-muted)]'
+                    }`}
+                  >
+                    Dashboard
+                  </button>
+                )}
+                {(user.role === 'MANAGER' || user.role === 'OWNER') && (
+                  <button
+                    type="button"
+                    onClick={() => setView('manager')}
+                    className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
+                      view === 'manager'
+                        ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                        : 'hover:bg-[var(--color-surface-muted)]'
+                    }`}
+                  >
+                    Manager
+                  </button>
+                )}
+                {user.role !== 'GUEST' && (
+                  <button
+                    type="button"
+                    onClick={() => setView('staff')}
+                    className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
+                      view === 'staff'
+                        ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                        : 'hover:bg-[var(--color-surface-muted)]'
+                    }`}
+                  >
+                    Casă / Scanare
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setView('guest')}
+                  className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
+                    view === 'guest'
+                      ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                      : 'hover:bg-[var(--color-surface-muted)]'
+                  }`}
+                >
+                  Cardul meu
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              aria-label={dark ? 'Activează tema luminoasă' : 'Activează tema întunecată'}
+              onClick={() => setDark((d) => !d)}
+              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand)]"
+            >
+              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            {user && (
+              <button
+                type="button"
+                aria-label="Deconectare"
+                onClick={handleLogout}
+                className="flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 text-xs font-medium hover:border-[var(--color-danger-border)]"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Ieșire</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile role switcher for staff/manager/owner */}
+        {user && user.role !== 'GUEST' && (
+          <div className="flex gap-1 overflow-x-auto border-t border-[var(--color-border)] px-4 py-1.5 sm:hidden">
+            {user.role === 'OWNER' && (
+              <button
+                type="button"
+                onClick={() => setView('owner')}
+                className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+                  view === 'owner'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                    : 'bg-[var(--color-surface-muted)]'
+                }`}
+              >
+                Dashboard
+              </button>
+            )}
+            {(user.role === 'MANAGER' || user.role === 'OWNER') && (
+              <button
+                type="button"
+                onClick={() => setView('manager')}
+                className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+                  view === 'manager'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                    : 'bg-[var(--color-surface-muted)]'
+                }`}
+              >
+                Manager
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setView('staff')}
+              className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+                view === 'staff'
+                  ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                  : 'bg-[var(--color-surface-muted)]'
+              }`}
+            >
+              Casă / Scanare
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('guest')}
+              className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+                view === 'guest'
+                  ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                  : 'bg-[var(--color-surface-muted)]'
+              }`}
+            >
+              Cardul meu
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main>
+        {checkingSession ? (
+          <div className="mx-auto max-w-md p-8 text-center text-sm text-[var(--color-text-muted)]">
+            Se încarcă sesiunea...
+          </div>
+        ) : !user ? (
+          <AuthScreen
+            onAuthenticated={(u) => {
+              setUser(u);
+              setView(defaultViewForRole(u.role));
+            }}
+          />
+        ) : view === 'owner' && user.role === 'OWNER' ? (
+          <OwnerDashboard locations={locations} />
+        ) : view === 'manager' && (user.role === 'MANAGER' || user.role === 'OWNER') ? (
+          <ManagerPanel user={user} locations={locations} />
+        ) : view === 'staff' && user.role !== 'GUEST' ? (
+          <StaffPOS user={user} locations={locations} />
+        ) : (
+          <GuestPortal />
+        )}
+      </main>
+    </div>
+  );
+}
+export default App;

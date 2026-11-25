@@ -1,0 +1,52 @@
+# docs/design/registry.yaml — every screen and shared component, by DS- ID.
+# Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
+# status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
+designs:
+  - id: DS-PW2-Tokens
+    kind: foundation
+    source: frontend/src/index.css
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-QrScanner
+    kind: component
+    source: frontend/src/components/QrScannerBox.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-Auth
+    kind: screen
+    source: frontend/src/components/AuthScreen.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-GuestCard
+    kind: screen
+    source: frontend/src/components/GuestPortal.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-VoucherView
+    kind: screen
+    source: frontend/src/components/GuestPortal.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-StaffPOS
+    kind: screen
+    source: frontend/src/components/StaffPOS.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-Manager
+    kind: screen
+    source: frontend/src/components/ManagerPanel.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented
+  - id: DS-PW2-OwnerDashboard
+    kind: screen
+    source: frontend/src/components/OwnerDashboard.tsx
+    screenshots: []
+    design_ref: none
+    status: implemented

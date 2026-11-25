@@ -9,23 +9,32 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- Q-001 · Backend framework and language choice
-- Q-002 · Frontend and user interface requirements
+- Q-001 · Backend framework and language choice · _answered_
+- Q-002 · Frontend and user interface requirements · _answered_
+- Q-003 · Screenshot automation command for UI verification
 
 ---
 
 ## Q-001 · Backend framework and language choice
-- **Status:** open
+- **Status:** answered
 - **Blocks:** Backend project structure, dependencies, and scaffolding
 - **Who answers:** user
-- **Proposed answer:** Pending user selection (e.g., Node.js / Python / Go / Java / PHP)
-- **Answer:** 
-- **Recorded as:** 
+- **Proposed answer:** Node.js + Express + TypeScript + Prisma ORM on PostgreSQL
+- **Answer:** Node.js + Express + TypeScript + Prisma ORM + PostgreSQL (confirmed 2026-11-25)
+- **Recorded as:** D-002
 
 ## Q-002 · Frontend and user interface requirements
-- **Status:** open
+- **Status:** answered
 - **Blocks:** UI framework setup and design asset tracking
 - **Who answers:** user
-- **Proposed answer:** Pending user confirmation whether ProiectWeb2 will include a visual UI or remain an API/backend
+- **Proposed answer:** React + Vite + Tailwind CSS with Light/Dark design tokens and Graffino design system
+- **Answer:** React + Vite + Tailwind CSS + Design Graffino for Pensiunea Poiana Avrigului & Green Garden Avrig loyalty app (confirmed 2026-11-25)
+- **Recorded as:** D-002, D-004
+
+## Q-003 · Screenshot automation command for UI verification
+- **Status:** open
+- **Blocks:** Automated visual screenshot capture in `docs/design/screens/`
+- **Who answers:** user
+- **Proposed answer:** Playwright or headless Chromium script once Docker Desktop is running
 - **Answer:** 
 - **Recorded as:** 

@@ -6,41 +6,53 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-Web application project (ProiectWeb2).
-All server-side components and data persistence run in containerized environments.
+Full-stack loyalty web application for **Pensiunea Poiana Avrigului** (11 rooms + restaurant) and **Green Garden Avrig** (5 rooms).
+All server-side components, mail testing, frontend serving, and data persistence run inside Docker containers (`D-001`, `D-002`).
 
 ```text
-[Client / Browser]
+[Browser / Mobile PWA]
         │
-        ▼ (HTTP)
-[Containerized Server Service]
+        ▼ (HTTP :5173)
+[Frontend Container (Nginx + React/Vite/Tailwind)]
+        │  (/api/* proxy)
+        ▼ (HTTP :3000)
+[Backend Container (Node.js + Express + TS + Prisma)] ──► [Mailpit Container (:1025 SMTP / :8025 UI)]
         │
-        ▼
-[Containerized Database / Storage]
+        ▼ (TCP :5432)
+[Database Container (PostgreSQL 16 + pg_data volume)]
 ```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Server | docker-compose.yml | Server runtime orchestration | Host, Network |
+| Orchestration | `docker-compose.yml` | Container lifecycle for db, mailpit, backend, frontend | Docker Engine |
+| Backend API | `backend/src/` | Auth/RBAC, FIFO loyalty engine, vouchers, fraud alerts, owner analytics | PostgreSQL, Mailpit |
+| Database Schema & Seed | `backend/prisma/` | Schema definition and idempotent initial seed (2 locations, 4 rewards, demo accounts) | PostgreSQL |
+| Frontend UI | `frontend/src/` | Guest QR card & vouchers, Staff POS scanner, Manager approvals/cancellations, Owner dashboard | Backend `/api/*` |
+| Design System | `docs/design/` | Light/Dark CSS tokens, guardrails, screen registry | Frontend components |
 
 ## Data flow
-1. Client sends request to exposed server container port.
-2. Server process handles request and accesses containerized storage if needed.
-3. Server returns response to client.
+1. Guest registers (receiving +20 pts `SIGNUP_BONUS`) and displays personal QR token or dictates phone number at reception/restaurant.
+2. Staff scans QR or clicks "Caută după telefon", enters receipt amount; backend calculates `floor(eligible / 10) * bestCampaignMultiplier`.
+3. Amounts `<= 1.000 lei` credit a 12-month `PointLot` immediately (plus +30 first visit / +50 other location bonuses); amounts `> 1.000 lei` enter `PENDING_APPROVAL` for location Manager approval.
+4. Guest redeems points FIFO into single-use 6-month QR `Voucher` (max 3 active); Staff validates atomically outside peak season (1 Jul–31 Aug & legal holidays).
+5. Manager/Owner can cancel/refund within 30 days with a mandatory written reason (invalidating active vouchers or creating negative `debtPoints`).
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| Application data | Docker volume / container | Server service | Persisted via volume |
+| Loyalty, users, ledger, vouchers | PostgreSQL `pg_data` Docker volume | Backend Prisma | Immutable `LoyaltyLedger` retained ≥5 years |
+| Auth session & theme preference | Browser `localStorage` (`pw2_auth_token`, `pw2_theme`) | Frontend | Stateless JWT auth |
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
-| COMPOSE_PROJECT_NAME | .env / docker-compose.yml | Docker Compose | Service naming |
+| `DATABASE_URL`, `JWT_SECRET` | `.env` / `docker-compose.yml` | Backend | Template in `.env.example` |
+| `SMTP_HOST`, `SMTP_PORT` | `docker-compose.yml` | Backend mailer | Points to `mailpit:1025` in Docker |
 
 ## Build, deploy, runtime
-Server services built or pulled through Docker Compose. Runs as local containers.
+Built and started via `docker compose up -d --build`. Backend runs `prisma db push`, seeds initial locations/rewards/holidays/demo users, and serves port `3000`. Frontend builds static assets served by Nginx on port `5173`.
 
 ## Boundaries
-Container network boundary isolates server processes and databases from direct host exposure.
+- Staff and Manager queries are strictly scoped to their assigned `locationId` (except `OWNER` who accesses both locations).
+- No manual arbitrary admin point adjustments exist anywhere in the API (`D-003`).

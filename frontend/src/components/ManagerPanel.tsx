@@ -1,0 +1,417 @@
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Check, RotateCcw, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { apiFetch, ApiError } from '../lib/api';
+import { AuthUser, LocationItem } from '../types/loyalty';
+
+interface ManagerPanelProps {
+  user: AuthUser;
+  locations: LocationItem[];
+}
+
+interface PendingTx {
+  id: string;
+  eligibleAmount: string;
+  pointsCalculated: number;
+  serviceType: string;
+  receiptRef: string | null;
+  createdAt: string;
+  guest: { name: string; phone: string };
+  staff: { name: string };
+  location: { name: string };
+}
+
+interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: string;
+  isActive: boolean;
+  locationName: string | null;
+}
+
+interface ManagedTx {
+  id: string;
+  eligibleAmount: string;
+  cancelledAmount: string;
+  pointsCalculated: number;
+  cancelledPoints: number;
+  status: string;
+  createdAt: string;
+  guest: { name: string; phone: string };
+  location: { name: string };
+}
+
+export function ManagerPanel({ user, locations }: ManagerPanelProps) {
+  const [pending, setPending] = useState<PendingTx[]>([]);
+  const [transactions, setTransactions] = useState<ManagedTx[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Cancellation modal state
+  const [cancelTx, setCancelTx] = useState<ManagedTx | null>(null);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
+
+  // New staff form
+  const [staffName, setStaffName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffRole, setStaffRole] = useState<'STAFF' | 'MANAGER'>('STAFF');
+  const [staffLocationId, setStaffLocationId] = useState(
+    user.locationId ?? locations[0]?.id ?? ''
+  );
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [pendRes, txRes, staffRes] = await Promise.all([
+        apiFetch<{ pending: PendingTx[] }>('/api/manager/pending-approvals'),
+        apiFetch<{ transactions: ManagedTx[] }>('/api/manager/transactions'),
+        apiFetch<{ staff: StaffMember[] }>('/api/manager/staff'),
+      ]);
+      setPending(pendRes.pending);
+      setTransactions(txRes.transactions);
+      setStaff(staffRes.staff);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare la încărcarea datelor.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  async function handleDecision(id: string, decision: 'APPROVE' | 'REJECT') {
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch(`/api/manager/transactions/${id}/decision`, {
+        method: 'POST',
+        body: JSON.stringify({ decision }),
+      });
+      setSuccess(
+        decision === 'APPROVE'
+          ? 'Tranzacție aprobată și puncte acordate.'
+          : 'Tranzacție respinsă.'
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare.');
+    }
+  }
+
+  async function handleCancelSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!cancelTx) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await apiFetch<{
+        pointsClawedBack: number;
+        invalidatedVouchers: string[];
+        newGuestBalance: number;
+      }>(`/api/manager/transactions/${cancelTx.id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({
+          refundAmount: Number(refundAmount),
+          reason: cancelReason,
+        }),
+      });
+      setSuccess(
+        `Anulare procesată: -${res.pointsClawedBack} pct retrase (${res.invalidatedVouchers.length} vouchere invalidate). Nou sold: ${res.newGuestBalance} pct.`
+      );
+      setCancelTx(null);
+      setRefundAmount('');
+      setCancelReason('');
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare la anulare.');
+    }
+  }
+
+  async function handleCreateStaff(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch('/api/manager/staff', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: staffName,
+          email: staffEmail,
+          phone: staffPhone,
+          password: staffPassword,
+          role: user.role === 'OWNER' ? staffRole : 'STAFF',
+          locationId: user.role === 'OWNER' ? staffLocationId : undefined,
+        }),
+      });
+      setSuccess(`Cont creat pentru ${staffName}.`);
+      setStaffName('');
+      setStaffEmail('');
+      setStaffPhone('');
+      setStaffPassword('');
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare la crearea contului.');
+    }
+  }
+
+  async function handleToggleStaff(id: string) {
+    await apiFetch(`/api/manager/staff/${id}/toggle`, { method: 'PATCH' });
+    await loadAll();
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5">
+      {error && (
+        <div className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3 text-sm text-[var(--color-danger-text)]">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="rounded-[var(--radius-sm)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3 text-sm text-[var(--color-success-text)]">
+          {success}
+        </div>
+      )}
+
+      {/* 1. Pending > 1000 lei approvals */}
+      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+          <ShieldCheck className="h-5 w-5 text-[var(--color-brand)]" />
+          <span>Aprobări necesare (sume &gt; 1.000 lei) ({pending.length})</span>
+        </h2>
+
+        {pending.length === 0 ? (
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Nu există tranzacții în așteptarea aprobării.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {pending.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] p-3 text-xs text-[var(--color-warning-text)]"
+              >
+                <div>
+                  <p className="text-sm font-bold">
+                    {p.guest.name} ({p.guest.phone}) — {p.eligibleAmount} lei ({p.pointsCalculated} pct)
+                  </p>
+                  <p>
+                    {p.location.name} · Angajat: {p.staff.name} ·{' '}
+                    {new Date(p.createdAt).toLocaleString('ro-RO')}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDecision(p.id, 'APPROVE')}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--color-brand)] px-3 font-semibold text-[var(--color-brand-fg)]"
+                  >
+                    <Check className="h-4 w-4" /> Aprobă
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDecision(p.id, 'REJECT')}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 font-semibold text-[var(--color-danger-text)]"
+                  >
+                    <X className="h-4 w-4" /> Respinge
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 2. Cancellations / Partial Refunds */}
+      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+          <RotateCcw className="h-5 w-5 text-[var(--color-brand)]" />
+          <span>Tranzacții recente · Anulare / Rambursare (max. 30 zile, cu motiv scris)</span>
+        </h2>
+
+        {cancelTx && (
+          <form
+            onSubmit={handleCancelSubmit}
+            className="mb-4 space-y-3 rounded-[var(--radius-md)] border border-[var(--color-danger-border)] bg-[var(--color-surface-muted)] p-3 text-xs"
+          >
+            <p className="font-bold">
+              Anulare / Rambursare pentru {cancelTx.guest.name} (Eligibil rămas:{' '}
+              {(Number(cancelTx.eligibleAmount) - Number(cancelTx.cancelledAmount)).toFixed(2)} lei)
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                placeholder="Sumă rambursată (lei)"
+                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3"
+              />
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Motiv obligatoriu (ex. anulare rezervare)"
+                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="min-h-[40px] rounded-[var(--radius-sm)] bg-[var(--color-danger-border)] px-4 font-semibold text-white"
+              >
+                Confirmă retragerea punctelor
+              </button>
+              <button
+                type="button"
+                onClick={() => setCancelTx(null)}
+                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3"
+              >
+                Renunță
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="divide-y divide-[var(--color-border)] text-xs">
+          {transactions.map((t) => {
+            const canCancel = t.status === 'APPROVED' || t.status === 'PARTIALLY_REFUNDED';
+            const remainingLei = (Number(t.eligibleAmount) - Number(t.cancelledAmount)).toFixed(2);
+            return (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div>
+                  <p className="font-semibold">
+                    {t.guest.name} · {t.eligibleAmount} lei ({t.pointsCalculated} pct) ·{' '}
+                    <span className="text-[var(--color-text-muted)]">{t.status}</span>
+                  </p>
+                  <p className="text-[var(--color-text-muted)]">
+                    {t.location.name} · {new Date(t.createdAt).toLocaleString('ro-RO')}
+                    {t.cancelledPoints > 0 ? ` · Retrase: -${t.cancelledPoints} pct` : ''}
+                  </p>
+                </div>
+                {canCancel && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelTx(t);
+                      setRefundAmount(remainingLei);
+                    }}
+                    className="min-h-[36px] rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 font-medium hover:border-[var(--color-danger-border)]"
+                  >
+                    Anulează / Rambursare
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. Team Management */}
+      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+          <UserPlus className="h-5 w-5 text-[var(--color-brand)]" />
+          <span>Administrare conturi echipă</span>
+        </h2>
+
+        <form onSubmit={handleCreateStaff} className="mb-4 grid gap-2 sm:grid-cols-3">
+          <input
+            type="text"
+            required
+            value={staffName}
+            onChange={(e) => setStaffName(e.target.value)}
+            placeholder="Nume angajat"
+            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+          />
+          <input
+            type="email"
+            required
+            value={staffEmail}
+            onChange={(e) => setStaffEmail(e.target.value)}
+            placeholder="Email"
+            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+          />
+          <input
+            type="tel"
+            required
+            value={staffPhone}
+            onChange={(e) => setStaffPhone(e.target.value)}
+            placeholder="Telefon"
+            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+          />
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={staffPassword}
+            onChange={(e) => setStaffPassword(e.target.value)}
+            placeholder="Parolă inițială"
+            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+          />
+          {user.role === 'OWNER' && (
+            <>
+              <select
+                value={staffRole}
+                onChange={(e) => setStaffRole(e.target.value as 'STAFF' | 'MANAGER')}
+                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+              >
+                <option value="STAFF">Angajat (Recepție/Restaurant)</option>
+                <option value="MANAGER">Manager locație</option>
+              </select>
+              <select
+                value={staffLocationId}
+                onChange={(e) => setStaffLocationId(e.target.value)}
+                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+              >
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <button
+            type="submit"
+            className="min-h-[40px] rounded-[var(--radius-sm)] bg-[var(--color-brand)] px-4 text-xs font-semibold text-[var(--color-brand-fg)]"
+          >
+            Creează cont
+          </button>
+        </form>
+
+        <div className="divide-y divide-[var(--color-border)] text-xs">
+          {staff.map((s) => (
+            <div key={s.id} className="flex items-center justify-between py-2">
+              <div>
+                <p className="font-semibold">
+                  {s.name} ({s.role}) · {s.locationName}
+                </p>
+                <p className="text-[var(--color-text-muted)]">
+                  {s.email} · {s.phone}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleToggleStaff(s.id)}
+                className={`min-h-[34px] rounded-[var(--radius-sm)] px-3 font-medium ${
+                  s.isActive
+                    ? 'bg-[var(--color-success-bg)] text-[var(--color-success-text)]'
+                    : 'bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]'
+                }`}
+              >
+                {s.isActive ? 'Activ (Dezactivează)' : 'Dezactivat (Activează)'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
