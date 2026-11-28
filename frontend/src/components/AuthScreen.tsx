@@ -95,14 +95,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 : 'text-[var(--color-text-muted)]'
             }`}
           >
-            Înscriere (+20 pct)
+            Înscriere
           </button>
         </div>
 
         {mode === 'register' && (
           <div className="mb-4 flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-3 py-2 text-xs text-[var(--color-success-text)]">
             <Sparkles className="h-4 w-4 shrink-0" />
-            <span>Primești automat 20 de puncte la înscriere și card digital QR!</span>
+            <span>Înregistrare rapidă — primești cardul digital QR instant!</span>
           </div>
         )}
 
@@ -217,7 +217,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               ? 'Se procesează...'
               : mode === 'login'
               ? 'Intră în cont'
-              : 'Activează cardul meu (+20 pct cadou)'}
+              : 'Activează cardul meu de fidelitate'}
           </button>
         </form>
       </div>
