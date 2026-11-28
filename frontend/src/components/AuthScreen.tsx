@@ -7,14 +7,6 @@ interface AuthScreenProps {
   onAuthenticated: (user: AuthUser) => void;
 }
 
-const DEMO_ACCOUNTS = [
-  { label: 'Oaspete (Gold)', identifier: 'oaspete@exemplu.ro' },
-  { label: 'Recepție Poiana', identifier: 'receptie.poiana@poianaavrigului.ro' },
-  { label: 'Recepție Green Garden', identifier: 'receptie.greengarden@poianaavrigului.ro' },
-  { label: 'Manager Poiana', identifier: 'manager.poiana@poianaavrigului.ro' },
-  { label: 'Proprietar', identifier: 'proprietar@poianaavrigului.ro' },
-];
-
 export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [identifier, setIdentifier] = useState('');
@@ -22,7 +14,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [consentAccepted, setConsentAccepted] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -41,7 +33,13 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       } else {
         const res = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/register', {
           method: 'POST',
-          body: JSON.stringify({ name, phone, email, password, consentAccepted }),
+          body: JSON.stringify({
+            name,
+            phone,
+            email: email.trim() || undefined,
+            password,
+            consentAccepted,
+          }),
         });
         setStoredToken(res.token);
         onAuthenticated(res.user);
@@ -51,13 +49,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     } finally {
       setLoading(false);
     }
-  }
-
-  function fillDemo(demoEmail: string) {
-    setMode('login');
-    setIdentifier(demoEmail);
-    setPassword('parola123');
-    setError(null);
   }
 
   return (
@@ -172,15 +163,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium" htmlFor="reg-email">
-                  Adresă de email
+                  Adresă de email <span className="text-xs font-normal text-[var(--color-text-muted)]">(opțional)</span>
                 </label>
                 <input
                   id="reg-email"
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nume@exemplu.ro"
+                  placeholder="nume@exemplu.ro (pentru notificări puncte)"
                   className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
                 />
               </div>
@@ -195,10 +185,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               id="auth-password"
               type="password"
               required
-              minLength={6}
+              minLength={4}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minim 6 caractere"
+              placeholder="Minim 4 caractere"
               className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
             />
           </div>
@@ -213,8 +203,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]"
               />
               <span>
-                Sunt de acord cu prelucrarea datelor personale și cu primirea notificărilor
-                privind punctele de fidelitate și expirarea acestora.
+                Sunt de acord cu prelucrarea datelor personale și notificările privind punctele.
               </span>
             </label>
           )}
@@ -228,27 +217,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               ? 'Se procesează...'
               : mode === 'login'
               ? 'Intră în cont'
-              : 'Creează card digital'}
+              : 'Activează cardul meu (+20 pct cadou)'}
           </button>
         </form>
-
-        <div className="mt-6 border-t border-[var(--color-border)] pt-4">
-          <p className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
-            Acces rapid conturi demo (parolă: parola123):
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.identifier}
-                type="button"
-                onClick={() => fillDemo(acc.identifier)}
-                className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 py-1.5 text-xs hover:border-[var(--color-brand)]"
-              >
-                {acc.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
