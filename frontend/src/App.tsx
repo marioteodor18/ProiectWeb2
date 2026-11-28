@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { LogOut, Moon, Sun, Trees } from 'lucide-react';
+import { Camera, LogOut, Moon, Sun, Trees } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { GuestPortal } from './components/GuestPortal';
 import { ManagerPanel } from './components/ManagerPanel';
 import { OwnerDashboard } from './components/OwnerDashboard';
 import { StaffPOS } from './components/StaffPOS';
+import { FullScreenQrScannerModal } from './components/FullScreenQrScannerModal';
+import { AwardPointsModal, ScannedGuest } from './components/AwardPointsModal';
 import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
 import { AuthUser, LocationItem } from './types/loyalty';
 
@@ -23,6 +25,28 @@ export function App() {
   const [view, setView] = useState<ViewMode>('guest');
   const [checkingSession, setCheckingSession] = useState(true);
   const [dark, setDark] = useState(() => localStorage.getItem('pw2_theme') === 'dark');
+
+  // Global Quick QR Scanner & Award Modal
+  const [globalScannerOpen, setGlobalScannerOpen] = useState(false);
+  const [globalAwardModalOpen, setGlobalAwardModalOpen] = useState(false);
+  const [globalScannedGuest, setGlobalScannedGuest] = useState<ScannedGuest | null>(null);
+
+  async function handleGlobalScan(code: string) {
+    setGlobalScannerOpen(false);
+    try {
+      const res = await apiFetch<{ guests: ScannedGuest[] }>(
+        `/api/staff/guests/lookup?q=${encodeURIComponent(code.trim())}`
+      );
+      if (res.guests && res.guests.length > 0) {
+        setGlobalScannedGuest(res.guests[0]);
+        setGlobalAwardModalOpen(true);
+      } else {
+        alert(`Nu a fost găsit niciun oaspete cu codul: ${code}`);
+      }
+    } catch {
+      alert('Eroare la identificarea oaspetelui.');
+    }
+  }
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -229,6 +253,38 @@ export function App() {
           <GuestPortal />
         )}
       </main>
+
+      {/* Floating Fast Scan Button for Staff/Manager/Owner */}
+      {user && user.role !== 'GUEST' && (
+        <button
+          type="button"
+          onClick={() => setGlobalScannerOpen(true)}
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-black text-white shadow-2xl transition-all hover:bg-emerald-800 hover:scale-105 active:scale-95 ring-4 ring-emerald-500/30"
+          aria-label="Scanează QR Oaspete"
+        >
+          <Camera className="h-5 w-5 text-emerald-200" />
+          <span>Scanează QR</span>
+        </button>
+      )}
+
+      {/* Global Fullscreen Scanner Modal with X */}
+      <FullScreenQrScannerModal
+        isOpen={globalScannerOpen}
+        onClose={() => setGlobalScannerOpen(false)}
+        onScan={handleGlobalScan}
+      />
+
+      {/* Global Award Points Modal with Poiana / Green Garden selector */}
+      <AwardPointsModal
+        isOpen={globalAwardModalOpen}
+        guest={globalScannedGuest}
+        locations={locations}
+        onClose={() => setGlobalAwardModalOpen(false)}
+        onScanAnother={() => {
+          setGlobalAwardModalOpen(false);
+          setGlobalScannerOpen(true);
+        }}
+      />
     </div>
   );
 }

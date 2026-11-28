@@ -1,8 +1,10 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Coins, Phone, QrCode, Search, TicketCheck } from 'lucide-react';
+import { Camera, CheckCircle2, Coins, Phone, QrCode, Search, Sparkles, TicketCheck } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { AuthUser, LocationItem } from '../types/loyalty';
 import { QrScannerBox } from './QrScannerBox';
+import { FullScreenQrScannerModal } from './FullScreenQrScannerModal';
+import { AwardPointsModal } from './AwardPointsModal';
 
 interface StaffPOSProps {
   user: AuthUser;
@@ -54,6 +56,10 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
   const [selectedGuest, setSelectedGuest] = useState<LookupGuest | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
+
+  // Fast Fullscreen QR Scanner & Instant Award Modal
+  const [fullScannerOpen, setFullScannerOpen] = useState(false);
+  const [awardModalOpen, setAwardModalOpen] = useState(false);
 
   // Purchase form state
   const [grossAmount, setGrossAmount] = useState('');
@@ -114,9 +120,31 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
     }
   }
 
+  async function handleFastScan(code: string) {
+    setFullScannerOpen(false);
+    setLookupError(null);
+    try {
+      const res = await apiFetch<{ guests: LookupGuest[] }>(
+        `/api/staff/guests/lookup?q=${encodeURIComponent(code.trim())}`
+      );
+      if (res.guests && res.guests.length > 0) {
+        setSelectedGuest(res.guests[0]);
+        setAwardModalOpen(true);
+      } else {
+        setLookupError(`Nu a fost găsit oaspete cu codul scanat: "${code}".`);
+      }
+    } catch (err) {
+      setLookupError(err instanceof ApiError ? err.message : 'Eroare la căutarea oaspetelui.');
+    }
+  }
+
   async function handlePurchaseSubmit(e: FormEvent) {
     e.preventDefault();
     if (!selectedGuest) return;
+    if (!receiptRef.trim()) {
+      setPurchaseError('Numărul de bon fiscal este obligatoriu.');
+      return;
+    }
     setPurchaseError(null);
     setPurchaseResult(null);
     setSubmittingPurchase(true);
@@ -260,13 +288,15 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
           <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
             <h2 className="mb-3 text-base font-bold">1. Identifică oaspetele</h2>
 
-            <QrScannerBox
-              label="Scanează cardul QR al oaspetelui"
-              onScan={(code) => {
-                setLookupQuery(code);
-                runGuestLookup(code);
-              }}
-            />
+            {/* Fast Fullscreen Scanner Button (Cerință principală) */}
+            <button
+              type="button"
+              onClick={() => setFullScannerOpen(true)}
+              className="flex min-h-[58px] w-full items-center justify-center gap-3 rounded-xl bg-emerald-700 px-6 py-3.5 text-base font-black text-white shadow-lg transition-all hover:bg-emerald-800 active:scale-[0.98] ring-4 ring-emerald-500/20"
+            >
+              <Camera className="h-6 w-6 text-emerald-200" />
+              <span>📷 Scanează Card QR (Ecran Complet cu X)</span>
+            </button>
 
             {/* Demo Feedback (Page 13): Dedicated "Caută după telefon" button directly below QR camera */}
             <button
@@ -336,17 +366,25 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
             )}
 
             {selectedGuest && (
-              <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3 text-sm text-[var(--color-success-text)]">
-                <div className="flex items-center justify-between">
+              <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3.5 text-sm text-[var(--color-success-text)]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-bold">{selectedGuest.name}</p>
+                    <p className="font-bold text-base">{selectedGuest.name}</p>
                     <p className="text-xs">
-                      Tel: {selectedGuest.phone} · Sold: {selectedGuest.spendableBalance} pct
+                      Tel: {selectedGuest.phone} · Sold: <strong>{selectedGuest.spendableBalance} pct</strong>
                     </p>
+                    <span className="mt-1 inline-block rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-neutral-900">
+                      Nivel {selectedGuest.tier} · {selectedGuest.discountPercent}% reducere
+                    </span>
                   </div>
-                  <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-bold text-neutral-900">
-                    {selectedGuest.tier} · {selectedGuest.discountPercent}% reducere
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAwardModalOpen(true)}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-black text-white shadow-md hover:bg-emerald-800 active:scale-95"
+                  >
+                    <Coins className="h-4 w-4" />
+                    <span>Deschide Acordare Puncte</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -423,16 +461,22 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="receipt-ref">
-                    Nr. bon / rezervare (opțional)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold" htmlFor="receipt-ref">
+                      Nr. bon / notă plată:
+                    </label>
+                    <span className="text-[10px] font-black text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
+                      * Obligatoriu
+                    </span>
+                  </div>
                   <input
                     id="receipt-ref"
                     type="text"
+                    required
                     value={receiptRef}
                     onChange={(e) => setReceiptRef(e.target.value)}
-                    placeholder="ex. BON-1042"
-                    className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
+                    placeholder="ex. BON-1042 / BF-045"
+                    className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -578,6 +622,34 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
           )}
         </div>
       )}
+
+      {/* MODAL SCANNER FULLSCREEN CU X */}
+      <FullScreenQrScannerModal
+        isOpen={fullScannerOpen}
+        onClose={() => setFullScannerOpen(false)}
+        onScan={handleFastScan}
+      />
+
+      {/* MODAL ACORDARE PUNCTE INSTANT (CU SELECTOR POIANA AVRIGULUI / GREEN GARDEN) */}
+      <AwardPointsModal
+        isOpen={awardModalOpen}
+        guest={selectedGuest}
+        locations={locations}
+        defaultLocationId={selectedLocationId}
+        onClose={() => setAwardModalOpen(false)}
+        onScanAnother={() => {
+          setAwardModalOpen(false);
+          setFullScannerOpen(true);
+        }}
+        onSuccessRefresh={() => {
+          if (selectedGuest) {
+            runGuestLookup(selectedGuest.qrToken);
+          }
+          if (tab === 'activity') {
+            loadActivity();
+          }
+        }}
+      />
     </div>
   );
 }
