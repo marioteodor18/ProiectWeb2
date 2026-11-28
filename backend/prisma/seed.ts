@@ -27,6 +27,20 @@ async function main() {
 
   const rewards = [
     {
+      code: 'RED-NOTA-10',
+      title: '10% Reducere nota restaurant',
+      description: 'Reducere de 10% la restaurantul Poiana Avrigului la orice masă servită.',
+      pointsCost: 300,
+      discountAmount: null,
+    },
+    {
+      code: 'MIC-DEJUN',
+      title: '1 Mic dejun gratuit din partea casei',
+      description: 'Mic dejun bufet suedez inclus din partea pensiunii (pentru 1 persoană).',
+      pointsCost: 400,
+      discountAmount: null,
+    },
+    {
       code: 'DESERT-2P',
       title: 'Desert gratuit (2 pers.)',
       description: 'Desert din partea casei pentru 2 persoane la restaurantul Poiana Avrigului.',
@@ -46,6 +60,13 @@ async function main() {
       description: 'Reducere de 250 lei aplicată la cazare în oricare dintre cele două locații.',
       pointsCost: 2500,
       discountAmount: 250,
+    },
+    {
+      code: 'NOAPTE-CADOU',
+      title: '1 Noapte gratuită din partea pensiunii',
+      description: 'O noapte de cazare gratuită (cameră dublă) la alegere în extrasezon.',
+      pointsCost: 3500,
+      discountAmount: null,
     },
     {
       code: 'RED-500',

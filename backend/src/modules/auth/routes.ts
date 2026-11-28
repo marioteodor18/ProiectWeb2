@@ -12,12 +12,10 @@ export const authRouter = Router();
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Numele trebuie să aibă minim 2 caractere.'),
   phone: z.string().trim().min(8, 'Numărul de telefon este invalid.'),
-  email: z.string().trim().email('Adresa de email este invalidă.').toLowerCase(),
-  password: z.string().min(6, 'Parola trebuie să aibă minim 6 caractere.'),
-  consentAccepted: z.literal(true, {
-    errorMap: () => ({
-      message: 'Este necesar acordul pentru prelucrarea datelor și primirea notificărilor.',
-    }),
+  email: z.string().trim().email('Adresa de email este invalidă.').toLowerCase().optional().or(z.literal('')),
+  password: z.string().min(4, 'Parola trebuie să aibă minim 4 caractere.'),
+  consentAccepted: z.boolean().refine((val) => val === true, {
+    message: 'Este necesar acordul pentru prelucrarea datelor și primirea notificărilor.',
   }),
 });
 
@@ -30,14 +28,18 @@ authRouter.post('/register', async (req, res, next) => {
   try {
     const data = registerSchema.parse(req.body);
     const now = new Date();
+    const resolvedEmail =
+      data.email && data.email.length > 0
+        ? data.email
+        : `${data.phone.replace(/\D/g, '')}@oaspete.poianaavrigului.ro`;
 
     const existing = await prisma.user.findFirst({
       where: {
-        OR: [{ email: data.email }, { phone: data.phone }],
+        OR: [{ email: resolvedEmail }, { phone: data.phone }],
       },
     });
     if (existing) {
-      throw new AppError(409, 'Există deja un cont cu acest email sau număr de telefon.');
+      throw new AppError(409, 'Există deja un cont cu acest număr de telefon sau email.');
     }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
@@ -48,7 +50,7 @@ authRouter.post('/register', async (req, res, next) => {
         data: {
           name: data.name,
           phone: data.phone,
-          email: data.email,
+          email: resolvedEmail,
           passwordHash,
           role: Role.GUEST,
           consentAccepted: true,

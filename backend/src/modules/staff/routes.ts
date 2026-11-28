@@ -11,8 +11,8 @@ export const staffRouter = Router();
 staffRouter.use(authenticateJWT, requireRole(Role.STAFF, Role.MANAGER, Role.OWNER));
 
 function resolveEffectiveLocationId(reqLocationId: string | null, bodyLocationId?: string): string {
-  if (reqLocationId) return reqLocationId;
   if (bodyLocationId) return bodyLocationId;
+  if (reqLocationId) return reqLocationId;
   throw new AppError(400, 'Selectează locația pentru această operațiune.');
 }
 
@@ -24,10 +24,12 @@ staffRouter.get('/guests/lookup', async (req, res, next) => {
     }
 
     const now = new Date();
+    const cleanToken = q.replace(/^.*[?&/=]/, '').toUpperCase();
     const matches = await prisma.user.findMany({
       where: {
         isActive: true,
         OR: [
+          { qrToken: cleanToken },
           { qrToken: q.toUpperCase() },
           { phone: { contains: q, mode: 'insensitive' } },
           { name: { contains: q, mode: 'insensitive' } },
@@ -77,10 +79,7 @@ const purchaseSchema = z.object({
 staffRouter.post('/purchases', async (req, res, next) => {
   try {
     const data = purchaseSchema.parse(req.body);
-    const locationId =
-      req.user!.role === Role.OWNER
-        ? resolveEffectiveLocationId(req.user!.locationId, data.locationId)
-        : resolveEffectiveLocationId(req.user!.locationId);
+    const locationId = resolveEffectiveLocationId(req.user!.locationId, data.locationId);
 
     const result = await recordPurchase({
       guestId: data.guestId,
@@ -106,10 +105,7 @@ const redeemSchema = z.object({
 staffRouter.post('/vouchers/redeem', async (req, res, next) => {
   try {
     const data = redeemSchema.parse(req.body);
-    const locationId =
-      req.user!.role === Role.OWNER
-        ? resolveEffectiveLocationId(req.user!.locationId, data.locationId)
-        : resolveEffectiveLocationId(req.user!.locationId);
+    const locationId = resolveEffectiveLocationId(req.user!.locationId, data.locationId);
 
     const result = await redeemVoucherAtPOS({
       code: data.code,
