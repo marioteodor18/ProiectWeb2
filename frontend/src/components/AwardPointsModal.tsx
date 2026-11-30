@@ -292,72 +292,70 @@ export function AwardPointsModal({
                   </span>
                 </label>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className={`grid gap-2.5 ${isLocationLocked ? 'grid-cols-1' : 'grid-cols-2'}`}>
                   {/* Card 1: Poiana Avrigului */}
-                  <button
-                    type="button"
-                    disabled={isLocationLocked && poianaLoc?.id !== lockedLocationId}
-                    onClick={() => {
-                      if (!isLocationLocked && poianaLoc) setSelectedLocId(poianaLoc.id);
-                    }}
-                    className={`relative flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${
-                      selectedLocId === poianaLoc?.id
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-md ring-2 ring-emerald-500/20'
-                        : isLocationLocked
-                        ? 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 text-[var(--color-text-muted)] opacity-40 cursor-not-allowed'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-neutral-300'
-                    }`}
-                  >
-                    <TreePine
-                      className={`h-6 w-6 mb-1 ${
-                        selectedLocId === poianaLoc?.id ? 'text-emerald-600' : 'text-neutral-400'
+                  {(!isLocationLocked || poianaLoc?.id === lockedLocationId) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isLocationLocked && poianaLoc) setSelectedLocId(poianaLoc.id);
+                      }}
+                      className={`relative flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${
+                        selectedLocId === poianaLoc?.id
+                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-md ring-2 ring-emerald-500/20'
+                          : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-neutral-300'
                       }`}
-                    />
-                    <span className="text-xs font-extrabold leading-tight">
-                      Pensiunea Poiana Avrigului
-                    </span>
-                    <span className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
-                      11 camere + Restaurant
-                    </span>
-                    {selectedLocId === poianaLoc?.id && (
-                      <span className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px]">
-                        ✓
+                    >
+                      <TreePine
+                        className={`h-6 w-6 mb-1 ${
+                          selectedLocId === poianaLoc?.id ? 'text-emerald-600' : 'text-neutral-400'
+                        }`}
+                      />
+                      <span className="text-xs font-extrabold leading-tight">
+                        Pensiunea Poiana Avrigului
                       </span>
-                    )}
-                  </button>
+                      <span className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
+                        11 camere + Restaurant
+                      </span>
+                      {selectedLocId === poianaLoc?.id && (
+                        <span className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px]">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  )}
 
                   {/* Card 2: Green Garden */}
-                  <button
-                    type="button"
-                    disabled={isLocationLocked && greenLoc?.id !== lockedLocationId}
-                    onClick={() => {
-                      if (!isLocationLocked && greenLoc) setSelectedLocId(greenLoc.id);
-                    }}
-                    className={`relative flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${
-                      selectedLocId === greenLoc?.id
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-md ring-2 ring-emerald-500/20'
-                        : isLocationLocked
-                        ? 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 text-[var(--color-text-muted)] opacity-40 cursor-not-allowed'
-                        : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-neutral-300'
-                    }`}
-                  >
-                    <Trees
-                      className={`h-6 w-6 mb-1 ${
-                        selectedLocId === greenLoc?.id ? 'text-emerald-600' : 'text-neutral-400'
+                  {(!isLocationLocked || greenLoc?.id === lockedLocationId) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isLocationLocked && greenLoc) setSelectedLocId(greenLoc.id);
+                      }}
+                      className={`relative flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${
+                        selectedLocId === greenLoc?.id
+                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-md ring-2 ring-emerald-500/20'
+                          : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-neutral-300'
                       }`}
-                    />
-                    <span className="text-xs font-extrabold leading-tight">
-                      Green Garden Avrig
-                    </span>
-                    <span className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
-                      5 camere + Grădină
-                    </span>
-                    {selectedLocId === greenLoc?.id && (
-                      <span className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px]">
-                        ✓
+                    >
+                      <Trees
+                        className={`h-6 w-6 mb-1 ${
+                          selectedLocId === greenLoc?.id ? 'text-emerald-600' : 'text-neutral-400'
+                        }`}
+                      />
+                      <span className="text-xs font-extrabold leading-tight">
+                        Green Garden Avrig
                       </span>
-                    )}
-                  </button>
+                      <span className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
+                        5 camere + Grădină
+                      </span>
+                      {selectedLocId === greenLoc?.id && (
+                        <span className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white text-[10px]">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
 
