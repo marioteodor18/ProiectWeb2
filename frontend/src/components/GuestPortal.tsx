@@ -192,6 +192,12 @@ export function GuestPortal() {
     if (code.includes('RED-100')) {
       return '/images/reducere-100.jpg';
     }
+    if (code.includes('RED-250')) {
+      return '/images/reducere-250.jpg';
+    }
+    if (code.includes('RED-500')) {
+      return '/images/reducere-500.jpg';
+    }
     return 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&auto=format&fit=crop&q=80';
   }
 
