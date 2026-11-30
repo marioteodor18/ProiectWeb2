@@ -13,7 +13,6 @@ import {
   ChevronRight,
   ChevronUp,
   Coffee,
-  Copy,
   Crown,
   Gift,
   HelpCircle,
@@ -56,7 +55,6 @@ export function GuestPortal() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'RESTAURANT' | 'ACCOMMODATION'>('ALL');
   const [confirmReward, setConfirmReward] = useState<RewardItem | null>(null);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<{
     code: string;
@@ -134,12 +132,6 @@ export function GuestPortal() {
     } finally {
       setRedeemingId(null);
     }
-  }
-
-  function handleCopyVoucherCode(code: string) {
-    navigator.clipboard?.writeText(code).catch(() => {});
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
   }
 
   if (loading && !summary) {
@@ -483,23 +475,9 @@ export function GuestPortal() {
                         (Mărește QR)
                       </span>
                     </p>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <p className="font-mono text-sm font-extrabold text-[var(--color-brand)]">
-                        {v.code}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCopyVoucherCode(v.code);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text)] hover:border-[var(--color-brand)] transition"
-                        title="Copiază codul voucherului"
-                      >
-                        <Copy className="h-3 w-3" />
-                        <span>{copiedCode === v.code ? 'Copiat!' : 'Copiază'}</span>
-                      </button>
-                    </div>
+                    <p className="font-mono text-sm font-extrabold text-[var(--color-brand)]">
+                      {v.code}
+                    </p>
                   </div>
                   <div className="relative rounded-[var(--radius-sm)] bg-white p-1.5 shadow-sm group-hover:ring-2 group-hover:ring-[var(--color-brand)] transition">
                     <QRCodeSVG value={v.code} size={70} />
