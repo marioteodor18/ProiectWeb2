@@ -1,4 +1,12 @@
 export const MAX_ACTIVE_VOUCHERS_PER_GUEST = 3;
+export const VOUCHER_VALIDITY_MINUTES = 10;
+
+/**
+ * Computes voucher expiration timestamp (10 minutes from issuance).
+ */
+export function computeVoucherExpiresAt(issuedAt: Date): Date {
+  return new Date(issuedAt.getTime() + VOUCHER_VALIDITY_MINUTES * 60 * 1000);
+}
 
 /**
  * Validates guest eligibility to generate a new reward voucher.

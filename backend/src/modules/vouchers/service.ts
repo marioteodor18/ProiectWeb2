@@ -3,12 +3,68 @@ import { LedgerEventType, Prisma, VoucherStatus } from '@prisma/client';
 import { prisma } from '../../config/prisma.js';
 import { AppError } from '../../middleware/auth.js';
 import { allocateFifoLots } from '../loyalty/fifo.js';
-import { addCalendarMonths, isPeakSeason } from '../loyalty/rules.js';
+import { isPeakSeason } from '../loyalty/rules.js';
 import {
   getGuestSpendableBalance,
   syncGuestExpirationsAndWarnings,
 } from '../loyalty/service.js';
-import { formatAlreadyUsedVoucherMessage, validateVoucherIssuanceRules } from './rules.js';
+import {
+  computeVoucherExpiresAt,
+  formatAlreadyUsedVoucherMessage,
+  validateVoucherIssuanceRules,
+} from './rules.js';
+
+/**
+ * Expires any ACTIVE vouchers for a guest whose 10-minute validity window has elapsed
+ * and refunds their allocated points back to the original non-expired point lots.
+ */
+export async function expireStaleVouchersForGuest(
+  tx: Prisma.TransactionClient,
+  guestId: string,
+  now: Date
+): Promise<void> {
+  const staleVouchers = await tx.voucher.findMany({
+    where: {
+      guestId,
+      status: VoucherStatus.ACTIVE,
+      expiresAt: { lte: now },
+    },
+    include: { reward: { select: { title: true } } },
+  });
+
+  for (const v of staleVouchers) {
+    const updated = await tx.voucher.updateMany({
+      where: { id: v.id, status: VoucherStatus.ACTIVE },
+      data: { status: VoucherStatus.EXPIRED },
+    });
+    if (updated.count === 0) continue;
+
+    const allocations = Array.isArray(v.lotAllocations)
+      ? (v.lotAllocations as Array<{ lotId: string; points: number }>)
+      : [];
+
+    for (const alloc of allocations) {
+      if (alloc.lotId && alloc.points > 0) {
+        await tx.pointLot.updateMany({
+          where: { id: alloc.lotId },
+          data: { remainingPoints: { increment: alloc.points } },
+        });
+      }
+    }
+
+    const balanceAfter = await getGuestSpendableBalance(tx, guestId, now);
+    await tx.loyaltyLedger.create({
+      data: {
+        guestId,
+        voucherId: v.id,
+        eventType: LedgerEventType.VOUCHER_EXPIRE_REFUND,
+        pointsDelta: v.pointsSpent,
+        balanceAfter,
+        note: `Expirare voucher "${v.reward.title}" (${v.code}) — puncte returnate`,
+      },
+    });
+  }
+}
 
 function generateVoucherCode(): string {
   const token = crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -18,6 +74,7 @@ function generateVoucherCode(): string {
 export async function issueVoucherForGuest(guestId: string, rewardId: string) {
   const now = new Date();
   return prisma.$transaction(async (tx) => {
+    await expireStaleVouchersForGuest(tx, guestId, now);
     await syncGuestExpirationsAndWarnings(tx, guestId, now);
 
     const [reward, activeVoucherCount, spendableBalance, activeLots] = await Promise.all([
@@ -72,7 +129,7 @@ export async function issueVoucherForGuest(guestId: string, rewardId: string) {
         lotAllocations: allocations as unknown as Prisma.InputJsonValue,
         status: VoucherStatus.ACTIVE,
         issuedAt: now,
-        expiresAt: addCalendarMonths(now, 6),
+        expiresAt: computeVoucherExpiresAt(now),
       },
       include: { reward: true },
     });

@@ -8,7 +8,7 @@ import {
   getGuestSpendableBalance,
   syncGuestExpirationsAndWarnings,
 } from '../loyalty/service.js';
-import { issueVoucherForGuest } from '../vouchers/service.js';
+import { expireStaleVouchersForGuest, issueVoucherForGuest } from '../vouchers/service.js';
 
 export const guestRouter = Router();
 
@@ -21,6 +21,7 @@ guestRouter.get('/summary', async (req, res, next) => {
     const thirtyDaysAhead = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
     const summary = await prisma.$transaction(async (tx) => {
+      await expireStaleVouchersForGuest(tx, guestId, now);
       await syncGuestExpirationsAndWarnings(tx, guestId, now);
 
       const [user, spendableBalance, tierInfo, activeLots, ledger, vouchers, notifications] =

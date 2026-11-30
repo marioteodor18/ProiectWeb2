@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { validateVoucherIssuanceRules, formatAlreadyUsedVoucherMessage } from '../src/modules/vouchers/rules.js';
+import {
+  computeVoucherExpiresAt,
+  formatAlreadyUsedVoucherMessage,
+  validateVoucherIssuanceRules,
+  VOUCHER_VALIDITY_MINUTES,
+} from '../src/modules/vouchers/rules.js';
 
 describe('Voucher Rules & Double-Scan Messaging', () => {
   it('enforces maximum 3 active vouchers per guest', () => {
@@ -29,5 +34,12 @@ describe('Voucher Rules & Double-Scan Messaging', () => {
     );
     expect(msg).toContain('Voucherul a fost deja folosit de un alt angajat');
     expect(msg).toContain('Pensiunea Poiana Avrigului');
+  });
+
+  it('sets voucher expiration to exactly 10 minutes after issuance', () => {
+    const issued = new Date('2026-11-30T10:00:00.000Z');
+    const expires = computeVoucherExpiresAt(issued);
+    expect(VOUCHER_VALIDITY_MINUTES).toBe(10);
+    expect(expires.getTime() - issued.getTime()).toBe(10 * 60 * 1000);
   });
 });

@@ -52,6 +52,7 @@ export function GuestPortal() {
   const [showHistory, setShowHistory] = useState(false);
   const [showTierModal, setShowTierModal] = useState(false);
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [activeTab, setActiveTab] = useState<'card' | 'account'>('card');
   const [profileName, setProfileName] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
@@ -101,6 +102,22 @@ export function GuestPortal() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!summary?.vouchers.some((v) => v.status === 'ACTIVE')) return;
+    const timer = setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      const hasJustExpired = summary.vouchers.some(
+        (v) => v.status === 'ACTIVE' && new Date(v.expiresAt).getTime() <= current
+      );
+      if (hasJustExpired) {
+        setSelectedVoucherForModal(null);
+        loadData();
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [summary, loadData]);
 
   async function handleGenerateVoucher(rewardId: string) {
     setError(null);
@@ -177,7 +194,16 @@ export function GuestPortal() {
   }
 
   const unreadCount = summary.notifications.filter((n) => !n.readAt).length;
-  const activeVouchers = summary.vouchers.filter((v) => v.status === 'ACTIVE');
+  const activeVouchers = summary.vouchers.filter(
+    (v) => v.status === 'ACTIVE' && new Date(v.expiresAt).getTime() > nowMs
+  );
+
+  function formatRemainingTime(expiresAt: string): string {
+    const diffSec = Math.max(0, Math.floor((new Date(expiresAt).getTime() - nowMs) / 1000));
+    const mins = Math.floor(diffSec / 60);
+    const secs = diffSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
 
   const tierColor =
     summary.tier.tier === 'GOLD'
@@ -572,8 +598,8 @@ export function GuestPortal() {
                     <span className="rounded-full bg-[var(--color-success-bg)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success-text)]">
                       Activ · 1 singură folosință
                     </span>
-                    <span className="text-xs text-[var(--color-text-muted)]">
-                      Expiră: {new Date(v.expiresAt).toLocaleDateString('ro-RO')}
+                    <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
+                      Expiră în {formatRemainingTime(v.expiresAt)}
                     </span>
                   </div>
 
@@ -870,8 +896,11 @@ export function GuestPortal() {
               </p>
             </div>
 
-            <p className="text-[11px] text-[var(--color-text-muted)]">
-              Valabil până la {new Date(selectedVoucherForModal.expiresAt).toLocaleDateString('ro-RO')}
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Expiră în{' '}
+              <span className="font-mono font-bold">
+                {formatRemainingTime(selectedVoucherForModal.expiresAt)}
+              </span>
             </p>
 
             <button
