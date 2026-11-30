@@ -466,7 +466,6 @@ export function GuestPortal() {
           </div>
         )}
       </div>
-      </div>
     </div>
   );
 }
