@@ -319,13 +319,13 @@ export function GuestPortal() {
       )}
 
       {/* ============================================================ */}
-      {/* 3. RECOMPENSE & BENEFICII DIN 3 CLICK-URI                    */}
+      {/* 3. RECOMPENSE & BENEFICII                                     */}
       {/* ============================================================ */}
       <section className="space-y-4">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl">
             <Gift className="h-6 w-6 text-[var(--color-brand)]" />
-            <span>Recompense &amp; Beneficii din 1 Click</span>
+            <span>Recompense &amp; Beneficii</span>
           </h2>
           <p className="text-xs text-[var(--color-text-muted)] sm:text-sm">
             Alege ce vrei să primești în schimbul punctelor acumulate la mese sau cazare.
@@ -375,13 +375,13 @@ export function GuestPortal() {
                       onClick={() => handleGenerateVoucher(r.id)}
                       className="min-h-[44px] w-full rounded-[var(--radius-md)] bg-[var(--color-brand)] px-3 py-2 text-xs font-bold text-white shadow hover:bg-[var(--color-brand-hover)] active:scale-[0.99] transition disabled:opacity-50"
                     >
-                      {redeemingId === r.id ? 'Se emite voucherul...' : 'Revendică acum (1 click)'}
+                      {redeemingId === r.id ? 'Se generează voucherul...' : 'Revendică voucherul'}
                     </button>
                   ) : (
                     <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)] py-1.5">
                       <span>
                         {activeVouchers.length >= 3
-                          ? 'Limita de 3 vouchere atinsă'
+                          ? 'Ai atins limita de 3 vouchere active'
                           : `Mai ai nevoie de ${pointsNeeded} pct`}
                       </span>
                       <span className="font-semibold text-emerald-700 dark:text-emerald-300">
@@ -427,7 +427,7 @@ export function GuestPortal() {
             className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-brand)] transition"
           >
             <History className="h-4 w-4" />
-            <span>{showHistory ? 'Ascunde istoricul punctelor' : 'Vezi istoricul punctelor (FIFO)'}</span>
+            <span>{showHistory ? 'Ascunde istoricul tranzacțiilor' : 'Istoric tranzacții'}</span>
             {showHistory ? <ChevronUp className="h-3.5 w-3.5 ml-1" /> : <ChevronDown className="h-3.5 w-3.5 ml-1" />}
           </button>
 
@@ -438,7 +438,7 @@ export function GuestPortal() {
           >
             <Bell className="h-4 w-4" />
             <span>
-              Mesaje și notificări {unreadCount > 0 ? `(${unreadCount} noi)` : ''}
+              Notificări {unreadCount > 0 ? `(${unreadCount} noi)` : ''}
             </span>
             {showNotifications ? <ChevronUp className="h-3.5 w-3.5 ml-1" /> : <ChevronDown className="h-3.5 w-3.5 ml-1" />}
           </button>
@@ -447,7 +447,7 @@ export function GuestPortal() {
         {/* Istoric derulabil */}
         {showHistory && (
           <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-            <h3 className="text-sm font-bold">Jurnalul operațiunilor tale (5 ani audit)</h3>
+            <h3 className="text-sm font-bold">Istoricul tranzacțiilor tale</h3>
             <div className="divide-y divide-[var(--color-border)] max-h-72 overflow-y-auto">
               {summary.ledger.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-2 text-xs">
