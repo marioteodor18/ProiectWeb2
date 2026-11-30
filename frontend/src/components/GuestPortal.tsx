@@ -178,7 +178,7 @@ export function GuestPortal() {
       return imageUrl;
     }
     if (code.includes('MIC-DEJUN')) {
-      return 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=400&auto=format&fit=crop&q=80';
+      return '/images/mic-dejun.webp';
     }
     if (code.includes('DESERT')) {
       return 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=400&auto=format&fit=crop&q=80';
@@ -187,7 +187,7 @@ export function GuestPortal() {
       return '/images/noapte-cadou.jpg';
     }
     if (code.includes('NOTA')) {
-      return 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&auto=format&fit=crop&q=80';
+      return '/images/restaurant.jpg';
     }
     return 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&auto=format&fit=crop&q=80';
   }
