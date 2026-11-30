@@ -541,16 +541,23 @@ export function GuestPortal() {
               <Smartphone className="h-3.5 w-3.5 text-emerald-300" />
               <span>Salvează cardul în portofelul telefonului:</span>
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setWalletNotice('Cardul digital de fidelitate este gata pentru Apple Wallet!');
                   setTimeout(() => setWalletNotice(null), 4000);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white transition active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-black hover:bg-neutral-900 border border-white/30 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
               >
-                <Wallet className="h-3.5 w-3.5" />
+                <svg viewBox="0 0 28 22" className="h-4 w-5 shrink-0" aria-hidden="true">
+                  <rect x="1" y="1" width="26" height="20" rx="4" fill="#2C2C2E" stroke="#555" strokeWidth="1" />
+                  <rect x="3" y="3.5" width="22" height="5" rx="1.5" fill="#32ADE6" />
+                  <rect x="3" y="6.5" width="22" height="5" rx="1.5" fill="#FFCC00" />
+                  <rect x="3" y="9.5" width="22" height="5" rx="1.5" fill="#34C759" />
+                  <rect x="3" y="12.5" width="22" height="5" rx="1.5" fill="#FF3B30" />
+                  <path d="M1 12h8.2a5 5 0 0 0 9.6 0H27v5a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-5z" fill="#1C1C1E" />
+                </svg>
                 <span>Apple Wallet</span>
               </button>
 
@@ -560,9 +567,14 @@ export function GuestPortal() {
                   setWalletNotice('Cardul digital de fidelitate este sincronizat pentru Google Wallet!');
                   setTimeout(() => setWalletNotice(null), 4000);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white transition active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-black hover:bg-neutral-900 border border-white/30 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
               >
-                <Wallet className="h-3.5 w-3.5 text-emerald-400" />
+                <svg viewBox="0 0 28 22" className="h-4 w-5 shrink-0" aria-hidden="true">
+                  <rect x="2" y="2" width="24" height="10" rx="3" fill="#4285F4" />
+                  <rect x="2" y="5" width="24" height="10" rx="3" fill="#34A853" />
+                  <rect x="2" y="8" width="24" height="10" rx="3" fill="#FBBC04" />
+                  <path d="M2 11h7.5a4.5 4.5 0 0 0 9 0H26v6a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-6z" fill="#EA4335" />
+                </svg>
                 <span>Google Wallet</span>
               </button>
             </div>
