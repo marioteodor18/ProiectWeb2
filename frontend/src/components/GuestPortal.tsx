@@ -769,14 +769,11 @@ export function GuestPortal() {
                         {redeemingId === r.id ? 'Se generează voucherul...' : 'Revendică voucherul'}
                       </button>
                     ) : (
-                      <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)] py-1.5">
+                      <div className="flex items-center justify-center text-xs font-medium text-[var(--color-text-muted)] py-2">
                         <span>
                           {activeVouchers.length >= 3
                             ? 'Ai atins limita de 3 vouchere active'
                             : `Mai ai nevoie de ${pointsNeeded} pct`}
-                        </span>
-                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                          {Math.round((summary.spendableBalance / r.pointsCost) * 100)}%
                         </span>
                       </div>
                     )}
