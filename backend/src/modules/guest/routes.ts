@@ -1,7 +1,8 @@
+import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
-import { authenticateJWT } from '../../middleware/auth.js';
+import { authenticateJWT, AppError } from '../../middleware/auth.js';
 import {
   computeGuestTier,
   getGuestSpendableBalance,
@@ -121,6 +122,84 @@ guestRouter.post('/notifications/read', async (req, res, next) => {
       data: { readAt: new Date() },
     });
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, 'Numele trebuie să conțină minim 2 caractere.').optional(),
+  email: z.string().trim().email('Adresă de email invalidă.').toLowerCase().optional(),
+  phone: z.string().trim().min(8, 'Numărul de telefon este invalid.').optional(),
+  currentPassword: z.string().min(1, 'Introdu parola curentă pentru a confirma modificările.').optional(),
+  newPassword: z.string().min(4, 'Noua parolă trebuie să aibă minim 4 caractere.').optional(),
+});
+
+guestRouter.put('/profile', async (req, res, next) => {
+  try {
+    const data = updateProfileSchema.parse(req.body);
+    const userId = req.user!.id;
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+    });
+
+    // Dacă se dorește schimbarea parolei sau actualizări sensibile, validăm parola curentă
+    if (data.newPassword || (data.email && data.email !== user.email) || (data.phone && data.phone !== user.phone)) {
+      if (!data.currentPassword) {
+        throw new AppError(400, 'Pentru a schimba datele de contact sau parola, este necesară parola curentă.');
+      }
+      const match = await bcrypt.compare(data.currentPassword, user.passwordHash);
+      if (!match) {
+        throw new AppError(400, 'Parola curentă introdusă este incorectă.');
+      }
+    }
+
+    // Verificăm dacă noul email sau noul telefon sunt deja utilizate de altcineva
+    if (data.email && data.email !== user.email) {
+      const existingEmail = await prisma.user.findFirst({
+        where: { email: data.email, NOT: { id: userId } },
+      });
+      if (existingEmail) {
+        throw new AppError(409, 'Această adresă de email este deja utilizată de alt cont.');
+      }
+    }
+
+    if (data.phone && data.phone !== user.phone) {
+      const existingPhone = await prisma.user.findFirst({
+        where: { phone: data.phone, NOT: { id: userId } },
+      });
+      if (existingPhone) {
+        throw new AppError(409, 'Acest număr de telefon este deja utilizat de alt cont.');
+      }
+    }
+
+    let updatedPasswordHash = user.passwordHash;
+    if (data.newPassword) {
+      updatedPasswordHash = await bcrypt.hash(data.newPassword, 10);
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: data.name ?? user.name,
+        email: data.email ?? user.email,
+        phone: data.phone ?? user.phone,
+        passwordHash: updatedPasswordHash,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        qrToken: true,
+      },
+    });
+
+    res.json({
+      message: 'Profilul a fost actualizat cu succes.',
+      user: updatedUser,
+    });
   } catch (err) {
     next(err);
   }
