@@ -131,6 +131,7 @@ export function GuestPortal() {
           body: JSON.stringify({ rewardId }),
         }
       );
+      setNowMs(Date.now());
       setActionMsg(`🎉 Felicitări! Ai deblocat: ${res.voucher.reward.title}! Cod: ${res.voucher.code}`);
       await loadData();
     } catch (err) {
@@ -591,15 +592,23 @@ export function GuestPortal() {
             {activeVouchers.map((v) => (
               <div
                 key={v.id}
-                className="flex flex-col justify-between rounded-[var(--radius-lg)] border-2 border-[var(--color-brand)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]"
+                className="relative overflow-hidden flex flex-col justify-between rounded-[var(--radius-lg)] border-2 border-[var(--color-brand)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]"
               >
-                <div>
+                {/* Imagine de fundal pentru voucherul activ */}
+                <img
+                  src={getRewardThumbnail(v.reward.code)}
+                  alt={v.reward.title}
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 dark:opacity-25"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[var(--color-surface)]/85 via-[var(--color-surface)]/70 to-[var(--color-surface)]/90" />
+
+                <div className="relative z-10">
                   <div className="flex items-start justify-between gap-2">
                     <span className="rounded-full bg-[var(--color-success-bg)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-success-text)]">
                       Activ · 1 singură folosință
                     </span>
-                    <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2 py-0.5 text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
-                      Expiră în {formatRemainingTime(v.expiresAt)}
+                    <span className="rounded-full bg-amber-100 dark:bg-amber-950/70 px-2.5 py-0.5 text-xs font-mono font-bold text-amber-800 dark:text-amber-300 shadow-sm">
+                      {formatRemainingTime(v.expiresAt)}
                     </span>
                   </div>
 
@@ -631,7 +640,7 @@ export function GuestPortal() {
                       });
                     }
                   }}
-                  className="mt-3 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2.5 cursor-pointer hover:border-[var(--color-brand)] transition group"
+                  className="relative z-10 mt-3 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/90 backdrop-blur-sm p-2.5 cursor-pointer hover:border-[var(--color-brand)] transition group"
                   title="Apasă pentru a mări codul QR"
                 >
                   <div>

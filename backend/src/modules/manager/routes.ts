@@ -217,3 +217,60 @@ managerRouter.patch('/staff/:id/toggle', async (req, res, next) => {
     next(err);
   }
 });
+
+managerRouter.get('/rewards', async (_req, res, next) => {
+  try {
+    const rewards = await prisma.reward.findMany({
+      orderBy: { pointsCost: 'asc' },
+    });
+    res.json({ rewards });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const createRewardSchema = z.object({
+  title: z.string().trim().min(3, 'Titlul ofertei trebuie să aibă minim 3 caractere.'),
+  description: z.string().trim().min(5, 'Descrierea trebuie să aibă minim 5 caractere.'),
+  pointsCost: z.coerce.number().int().min(10, 'Costul minim este 10 puncte.'),
+  discountAmount: z.coerce.number().positive().optional().nullable(),
+});
+
+managerRouter.post('/rewards', async (req, res, next) => {
+  try {
+    const data = createRewardSchema.parse(req.body);
+    const code = `OFERTA-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    const reward = await prisma.reward.create({
+      data: {
+        code,
+        title: data.title,
+        description: data.description,
+        pointsCost: data.pointsCost,
+        discountAmount: data.discountAmount ?? null,
+        isActive: true,
+      },
+    });
+
+    res.status(201).json({ reward });
+  } catch (err) {
+    next(err);
+  }
+});
+
+managerRouter.patch('/rewards/:id/toggle', async (req, res, next) => {
+  try {
+    const existing = await prisma.reward.findUnique({ where: { id: req.params.id } });
+    if (!existing) {
+      throw new AppError(404, 'Oferta nu a fost găsită.');
+    }
+
+    const updated = await prisma.reward.update({
+      where: { id: existing.id },
+      data: { isActive: !existing.isActive },
+    });
+    res.json({ reward: updated });
+  } catch (err) {
+    next(err);
+  }
+});

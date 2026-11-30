@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Check, RotateCcw, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { Check, Gift, RotateCcw, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { AuthUser, LocationItem } from '../types/loyalty';
 
@@ -42,12 +42,29 @@ interface ManagedTx {
   location: { name: string };
 }
 
+interface ManagedReward {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  pointsCost: number;
+  discountAmount: string | null;
+  isActive: boolean;
+}
+
 export function ManagerPanel({ user, locations }: ManagerPanelProps) {
   const [pending, setPending] = useState<PendingTx[]>([]);
   const [transactions, setTransactions] = useState<ManagedTx[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [rewards, setRewards] = useState<ManagedReward[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  // New reward form
+  const [rewardTitle, setRewardTitle] = useState('');
+  const [rewardDescription, setRewardDescription] = useState('');
+  const [rewardCost, setRewardCost] = useState('250');
+  const [rewardDiscount, setRewardDiscount] = useState('');
 
   // Cancellation modal state
   const [cancelTx, setCancelTx] = useState<ManagedTx | null>(null);
@@ -66,14 +83,16 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
 
   const loadAll = useCallback(async () => {
     try {
-      const [pendRes, txRes, staffRes] = await Promise.all([
+      const [pendRes, txRes, staffRes, rewardsRes] = await Promise.all([
         apiFetch<{ pending: PendingTx[] }>('/api/manager/pending-approvals'),
         apiFetch<{ transactions: ManagedTx[] }>('/api/manager/transactions'),
         apiFetch<{ staff: StaffMember[] }>('/api/manager/staff'),
+        apiFetch<{ rewards: ManagedReward[] }>('/api/manager/rewards'),
       ]);
       setPending(pendRes.pending);
       setTransactions(txRes.transactions);
       setStaff(staffRes.staff);
+      setRewards(rewardsRes.rewards);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Eroare la încărcarea datelor.');
     }
@@ -160,6 +179,36 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
 
   async function handleToggleStaff(id: string) {
     await apiFetch(`/api/manager/staff/${id}/toggle`, { method: 'PATCH' });
+    await loadAll();
+  }
+
+  async function handleCreateReward(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch('/api/manager/rewards', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: rewardTitle,
+          description: rewardDescription,
+          pointsCost: Number(rewardCost),
+          discountAmount: rewardDiscount ? Number(rewardDiscount) : null,
+        }),
+      });
+      setSuccess(`Oferta „${rewardTitle}” a fost adăugată în catalog.`);
+      setRewardTitle('');
+      setRewardDescription('');
+      setRewardCost('250');
+      setRewardDiscount('');
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare la adăugarea ofertei.');
+    }
+  }
+
+  async function handleToggleReward(id: string) {
+    await apiFetch(`/api/manager/rewards/${id}/toggle`, { method: 'PATCH' });
     await loadAll();
   }
 
@@ -453,6 +502,118 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
                 }`}
               >
                 {s.isActive ? 'Activ (Dezactivează)' : 'Dezactivat (Activează)'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Catalog oferte & recompense */}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+            <Gift className="h-5 w-5 text-[var(--color-brand)]" />
+            <span>Catalog oferte &amp; recompense</span>
+          </h2>
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+            Adaugă oferte noi pe care oaspeții le pot revendica în schimbul punctelor.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleCreateReward}
+          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-4 space-y-3"
+        >
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+            Adaugă ofertă nouă
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Titlu ofertă
+              </label>
+              <input
+                type="text"
+                required
+                value={rewardTitle}
+                onChange={(e) => setRewardTitle(e.target.value)}
+                placeholder="Titlul ofertei (ex: Cafea și prăjitură din partea casei)"
+                className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                  Cost puncte
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={10}
+                  value={rewardCost}
+                  onChange={(e) => setRewardCost(e.target.value)}
+                  className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                  Valoare lei (opțional)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={rewardDiscount}
+                  onChange={(e) => setRewardDiscount(e.target.value)}
+                  placeholder="Opțional"
+                  className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Descriere scurtă
+              </label>
+              <input
+                type="text"
+                required
+                value={rewardDescription}
+                onChange={(e) => setRewardDescription(e.target.value)}
+                placeholder="Descrierea beneficiului pentru oaspete"
+                className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-6 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-800 active:scale-95 transition"
+            >
+              <Gift className="h-4 w-4" />
+              <span>Adaugă ofertă</span>
+            </button>
+          </div>
+        </form>
+
+        <div className="divide-y divide-[var(--color-border)] text-xs">
+          {rewards.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <p className="font-semibold">
+                  {r.title} · <span className="text-[var(--color-brand)]">{r.pointsCost} pct</span>
+                </p>
+                <p className="text-[var(--color-text-muted)]">{r.description}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleToggleReward(r.id)}
+                className={`min-h-[34px] rounded-[var(--radius-sm)] px-3 font-medium ${
+                  r.isActive
+                    ? 'bg-[var(--color-success-bg)] text-[var(--color-success-text)]'
+                    : 'bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]'
+                }`}
+              >
+                {r.isActive ? 'Activă (Dezactivează)' : 'Dezactivată (Activează)'}
               </button>
             </div>
           ))}
