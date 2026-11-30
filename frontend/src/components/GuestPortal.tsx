@@ -201,7 +201,7 @@ export function GuestPortal() {
       return 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=400&auto=format&fit=crop&q=80';
     }
     if (code.includes('NOAPTE')) {
-      return 'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&auto=format&fit=crop&q=80';
+      return '/images/noapte-cadou.jpg';
     }
     if (code.includes('NOTA')) {
       return 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&auto=format&fit=crop&q=80';
