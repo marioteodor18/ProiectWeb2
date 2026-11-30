@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronUp,
   Coffee,
+  Copy,
   Crown,
   Gift,
   HelpCircle,
@@ -53,6 +54,9 @@ export function GuestPortal() {
   const [showTierModal, setShowTierModal] = useState(false);
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [rewardFilter, setRewardFilter] = useState<'ALL' | 'RESTAURANT' | 'ACCOMMODATION'>('ALL');
+  const [confirmReward, setConfirmReward] = useState<RewardItem | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<{
     code: string;
@@ -120,13 +124,22 @@ export function GuestPortal() {
         }
       );
       setNowMs(Date.now());
-      setActionMsg(`🎉 Felicitări! Ai deblocat: ${res.voucher.reward.title}! Cod: ${res.voucher.code}`);
+      setConfirmReward(null);
+      setActionMsg(
+        `Voucher activat pentru „${res.voucher.reward.title}”. Îl găsești mai jos în secțiunea Voucherele tale active.`
+      );
       await loadData();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Eroare la generarea voucherului.');
     } finally {
       setRedeemingId(null);
     }
+  }
+
+  function handleCopyVoucherCode(code: string) {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
   }
 
   if (loading && !summary) {
@@ -275,12 +288,10 @@ export function GuestPortal() {
               <button
                 type="button"
                 onClick={() => setShowTierModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 text-xs font-bold text-amber-300 backdrop-blur transition cursor-pointer"
-                title="Apasă pentru a vedea beneficiile fiecărui nivel"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-1.5 text-xs font-bold text-amber-300 backdrop-blur transition cursor-pointer"
               >
                 <Award className="h-4 w-4" />
-                <span>NIVEL {summary.tier.tier}</span>
-                <HelpCircle className="h-3 w-3 text-amber-200/80 ml-0.5" />
+                <span>NIVEL {summary.tier.tier} · Vezi beneficii</span>
               </button>
             </div>
           </div>
@@ -318,18 +329,19 @@ export function GuestPortal() {
 
           {/* Bară de progres nivel */}
           <div className="space-y-1.5 border-t border-white/15 pt-4 text-xs">
-            <div className="flex items-center justify-between text-emerald-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-emerald-100">
               <span>
-                Puncte în ultimele 12 luni: <strong>{summary.tier.earnedLast12Months} pct</strong>
+                Puncte acumulate în ultimele 12 luni:{' '}
+                <strong>{summary.tier.earnedLast12Months} puncte</strong>
               </span>
               {summary.tier.nextTier ? (
                 <span>
-                  Încă <strong>{summary.tier.pointsToNext} pct</strong> până la{' '}
+                  Încă <strong>{summary.tier.pointsToNext} puncte</strong> până la{' '}
                   <strong className="text-amber-300">{summary.tier.nextTier}</strong>
                 </span>
               ) : (
-                <span className="font-bold text-amber-300">
-                  ★ Nivel maxim Gold atins!
+                <span className="font-semibold text-amber-300">
+                  ★ Nivel Gold activ · Păstrează minim 500 puncte în 12 luni
                 </span>
               )}
             </div>
@@ -429,7 +441,7 @@ export function GuestPortal() {
                       Activ · 1 singură folosință
                     </span>
                     <span className="rounded-full bg-amber-100 dark:bg-amber-950/70 px-2.5 py-0.5 text-xs font-mono font-bold text-amber-800 dark:text-amber-300 shadow-sm">
-                      {formatRemainingTime(v.expiresAt)}
+                      Expiră în {formatRemainingTime(v.expiresAt)} min
                     </span>
                   </div>
 
@@ -471,9 +483,23 @@ export function GuestPortal() {
                         (Mărește QR)
                       </span>
                     </p>
-                    <p className="font-mono text-sm font-extrabold text-[var(--color-brand)]">
-                      {v.code}
-                    </p>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <p className="font-mono text-sm font-extrabold text-[var(--color-brand)]">
+                        {v.code}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopyVoucherCode(v.code);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text)] hover:border-[var(--color-brand)] transition"
+                        title="Copiază codul voucherului"
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span>{copiedCode === v.code ? 'Copiat!' : 'Copiază'}</span>
+                      </button>
+                    </div>
                   </div>
                   <div className="relative rounded-[var(--radius-sm)] bg-white p-1.5 shadow-sm group-hover:ring-2 group-hover:ring-[var(--color-brand)] transition">
                     <QRCodeSVG value={v.code} size={70} />
@@ -514,21 +540,57 @@ export function GuestPortal() {
       {/* 3. RECOMPENSE & BENEFICII                                     */}
       {/* ============================================================ */}
       <section className="space-y-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl">
-            <Gift className="h-6 w-6 text-[var(--color-brand)]" />
-            <span>Recompense &amp; Beneficii</span>
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)] sm:text-sm">
-            Alege ce vrei să primești în schimbul punctelor acumulate la mese sau cazare.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl">
+              <Gift className="h-6 w-6 text-[var(--color-brand)]" />
+              <span>Recompense &amp; Beneficii</span>
+            </h2>
+            <p className="text-xs text-[var(--color-text-muted)] sm:text-sm">
+              Alege ce vrei să primești în schimbul punctelor la Pensiunea Poiana Avrigului și Green Garden Avrig.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1 text-xs font-semibold">
+            {(
+              [
+                { id: 'ALL', label: 'Toate' },
+                { id: 'RESTAURANT', label: 'Restaurant' },
+                { id: 'ACCOMMODATION', label: 'Cazare' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setRewardFilter(f.id)}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  rewardFilter === f.id
+                    ? 'bg-[var(--color-brand)] text-white shadow-sm'
+                    : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          {rewards.map((r) => {
+          {rewards
+            .filter((r) => {
+              if (rewardFilter === 'ALL') return true;
+              const isAccom = r.code.includes('RED-100') || r.code.includes('RED-250') || r.code.includes('RED-500') || r.code.includes('NOAPTE');
+              return rewardFilter === 'ACCOMMODATION' ? isAccom : !isAccom;
+            })
+            .map((r) => {
             const canAfford =
               summary.spendableBalance >= r.pointsCost && activeVouchers.length < 3;
             const pointsNeeded = r.pointsCost - summary.spendableBalance;
+            const isRecommended = r.code.includes('MIC-DEJUN') || r.code.includes('RED-NOTA-10');
+            const cleanDesc = r.description.replace(
+              /oricare dintre cele două locații/gi,
+              'Pensiunea Poiana Avrigului și Green Garden Avrig'
+            );
 
             return (
               <div
@@ -548,6 +610,11 @@ export function GuestPortal() {
                       className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                       loading="lazy"
                     />
+                    {isRecommended && (
+                      <div className="absolute top-2.5 left-2.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
+                        ★ Recomandat
+                      </div>
+                    )}
                     <div className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-md px-2.5 py-1 text-[11px] font-black text-amber-300 shadow">
                       {r.pointsCost} puncte
                     </div>
@@ -558,7 +625,7 @@ export function GuestPortal() {
                       {r.title}
                     </h3>
                     <p className="mt-1.5 text-xs text-[var(--color-text-muted)] line-clamp-2 leading-relaxed">
-                      {r.description}
+                      {cleanDesc}
                     </p>
                   </div>
                 </div>
@@ -569,19 +636,21 @@ export function GuestPortal() {
                       <button
                         type="button"
                         disabled={redeemingId === r.id}
-                        onClick={() => handleGenerateVoucher(r.id)}
+                        onClick={() => setConfirmReward(r)}
                         className="min-h-[44px] w-full rounded-xl bg-[var(--color-brand)] px-3 py-2 text-xs font-bold text-white shadow hover:bg-[var(--color-brand-hover)] active:scale-[0.99] transition disabled:opacity-50"
                       >
                         {redeemingId === r.id ? 'Se generează voucherul...' : 'Revendică voucherul'}
                       </button>
                     ) : (
-                      <div className="flex items-center justify-center text-xs font-medium text-[var(--color-text-muted)] py-2">
-                        <span>
-                          {activeVouchers.length >= 3
-                            ? 'Ai atins limita de 3 vouchere active'
-                            : `Mai ai nevoie de ${pointsNeeded} pct`}
-                        </span>
-                      </div>
+                      <button
+                        type="button"
+                        disabled
+                        className="min-h-[44px] w-full cursor-not-allowed rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)]"
+                      >
+                        {activeVouchers.length >= 3
+                          ? 'Limita de 3 vouchere active atinsă'
+                          : `Îți mai trebuie ${pointsNeeded} puncte`}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -724,7 +793,7 @@ export function GuestPortal() {
             <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Expiră în{' '}
               <span className="font-mono font-bold">
-                {formatRemainingTime(selectedVoucherForModal.expiresAt)}
+                {formatRemainingTime(selectedVoucherForModal.expiresAt)} min
               </span>
             </p>
 
@@ -845,6 +914,64 @@ export function GuestPortal() {
             >
               Am înțeles
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP MODAL CONFIRMARE REVENDICARE VOUCHER */}
+      {confirmReward && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn"
+          onClick={() => setConfirmReward(null)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl space-y-4 animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setConfirmReward(null)}
+              aria-label="Închide confirmarea"
+              className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="space-y-1.5 pr-6">
+              <span className="inline-block rounded-full bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-brand)]">
+                Confirmare activare
+              </span>
+              <h3 className="text-lg font-bold text-[var(--color-text)] leading-snug">
+                {confirmReward.title}
+              </h3>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 p-3.5 text-xs space-y-1.5 text-[var(--color-text)]">
+              <p>
+                Vei folosi <strong>{confirmReward.pointsCost} puncte</strong> din soldul tău curent.
+              </p>
+              <p className="text-[var(--color-text-muted)]">
+                Voucherul este valabil <strong>10 minute</strong> de la activare (dacă nu îl scanezi la timp, punctele revin automat în cont).
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmReward(null)}
+                className="min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] transition"
+              >
+                Anulează
+              </button>
+              <button
+                type="button"
+                disabled={redeemingId === confirmReward.id}
+                onClick={() => handleGenerateVoucher(confirmReward.id)}
+                className="min-h-[44px] rounded-xl bg-[var(--color-brand)] px-3 text-xs font-bold text-white shadow hover:bg-[var(--color-brand-hover)] disabled:opacity-50 transition"
+              >
+                {redeemingId === confirmReward.id ? 'Se activează...' : 'Activează voucherul'}
+              </button>
+            </div>
           </div>
         </div>
       )}
