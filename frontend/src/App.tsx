@@ -140,17 +140,19 @@ export function App() {
                     Casă / Scanare
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setView('guest')}
-                  className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
-                    view === 'guest'
-                      ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                      : 'hover:bg-[var(--color-surface-muted)]'
-                  }`}
-                >
-                  Cardul meu
-                </button>
+                {user.role === 'GUEST' && (
+                  <button
+                    type="button"
+                    onClick={() => setView('guest')}
+                    className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
+                      view === 'guest'
+                        ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                        : 'hover:bg-[var(--color-surface-muted)]'
+                    }`}
+                  >
+                    Cardul meu
+                  </button>
+                )}
               </div>
             )}
 
@@ -218,17 +220,6 @@ export function App() {
               }`}
             >
               Casă / Scanare
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('guest')}
-              className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
-                view === 'guest'
-                  ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                  : 'bg-[var(--color-surface-muted)]'
-              }`}
-            >
-              Cardul meu
             </button>
           </div>
         )}
