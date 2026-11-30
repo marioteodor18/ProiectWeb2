@@ -233,8 +233,8 @@ async function main() {
   if (campaignCount === 0 && ownerId) {
     await prisma.campaign.create({
       data: {
-        name: 'Extrasezon în timpul săptămânii (Puncte Duble)',
-        description: 'Puncte duble (2x) de luni până vineri în extrasezon, valabil la ambele locații.',
+        name: 'Extrasezon în timpul săptămânii',
+        description: 'Puncte duble de luni până vineri în extrasezon, valabil la ambele locații.',
         multiplier: 2,
         startDate: new Date('2026-10-01T00:00:00Z'),
         endDate: new Date('2027-04-30T23:59:59Z'),

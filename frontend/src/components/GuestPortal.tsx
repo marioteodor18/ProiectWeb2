@@ -406,12 +406,18 @@ export function GuestPortal() {
             </h3>
           </div>
           <ul className="mt-2 space-y-1.5 text-xs">
-            {activeCampaigns.map((c) => (
-              <li key={c.id}>
-                <strong>{c.name} ({c.multiplier}x puncte)</strong> —{' '}
-                {c.description ?? (c.weekdaysOnly ? 'În timpul săptămânii' : 'Toate zilele')}
-              </li>
-            ))}
+            {activeCampaigns.map((c) => {
+              // Curățăm orice repetiție redundantă de tip (Puncte Duble) sau (2x) din titlu
+              const cleanName = c.name.replace(/\s*\((puncte duble|2x|3x)\)/gi, '').trim();
+              return (
+                <li key={c.id}>
+                  <strong>{cleanName}</strong> —{' '}
+                  {c.description
+                    ? c.description.replace(/\s*\(2x\)|\s*\(3x\)/gi, '')
+                    : (c.weekdaysOnly ? 'Valabil de luni până vineri' : 'Valabil în toate zilele')}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
