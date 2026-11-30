@@ -548,7 +548,7 @@ export function GuestPortal() {
                   setWalletNotice('Cardul digital de fidelitate este gata pentru Apple Wallet!');
                   setTimeout(() => setWalletNotice(null), 4000);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-black hover:bg-neutral-900 border border-white/30 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0b271c]/80 hover:bg-[#0b271c] border border-white/25 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
               >
                 <svg viewBox="0 0 28 22" className="h-4 w-5 shrink-0" aria-hidden="true">
                   <rect x="1" y="1" width="26" height="20" rx="4" fill="#2C2C2E" stroke="#555" strokeWidth="1" />
@@ -567,7 +567,7 @@ export function GuestPortal() {
                   setWalletNotice('Cardul digital de fidelitate este sincronizat pentru Google Wallet!');
                   setTimeout(() => setWalletNotice(null), 4000);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-black hover:bg-neutral-900 border border-white/30 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0b271c]/80 hover:bg-[#0b271c] border border-white/25 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
               >
                 <svg viewBox="0 0 28 22" className="h-4 w-5 shrink-0" aria-hidden="true">
                   <rect x="2" y="2" width="24" height="10" rx="3" fill="#4285F4" />
