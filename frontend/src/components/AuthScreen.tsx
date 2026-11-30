@@ -62,9 +62,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             <h1 className="text-xl font-bold leading-tight">
               Poiana Avrigului &amp; Green Garden
             </h1>
-            <p className="text-sm text-[var(--color-text-muted)]">
-              Card digital și program de fidelitate
-            </p>
           </div>
         </div>
 
@@ -127,7 +124,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="ex. oaspete@exemplu.ro sau 0740..."
+                placeholder="Email sau telefon"
                 className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
               />
             </div>
@@ -143,7 +140,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="ex. Andrei Popescu"
+                  placeholder="Nume și prenume"
                   className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
                 />
               </div>
@@ -157,7 +154,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="07xxxxxxxx"
+                  placeholder="07XXXXXXXX"
                   className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
                 />
               </div>
@@ -170,7 +167,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nume@exemplu.ro (pentru notificări puncte)"
+                  placeholder="adresa@email.com"
                   className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
                 />
               </div>
@@ -188,7 +185,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               minLength={4}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minim 4 caractere"
+              placeholder="Parola contului"
               className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:border-[var(--color-brand)] focus:outline-none"
             />
           </div>
