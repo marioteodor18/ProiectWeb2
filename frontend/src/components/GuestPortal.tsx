@@ -198,7 +198,7 @@ export function GuestPortal() {
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-amber-300 backdrop-blur">
               <Award className="h-4 w-4" />
               <span>
-                NIVEL {summary.tier.tier} · {summary.tier.discountPercent}% REDUCERE DIRECTĂ
+                NIVEL {summary.tier.tier}
               </span>
             </div>
           </div>
@@ -247,7 +247,7 @@ export function GuestPortal() {
                 </span>
               ) : (
                 <span className="font-bold text-amber-300">
-                  ★ Nivel maxim Gold atins (5% reducere garantată)!
+                  ★ Nivel maxim Gold atins!
                 </span>
               )}
             </div>
