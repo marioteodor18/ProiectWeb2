@@ -51,4 +51,19 @@ describe('FIFO Consumption, Lot Expiration (12 months) & 30-day Warnings', () =>
     expect(result.expiredLots).toEqual([]);
     expect(result.warning30dLots.map((l) => l.id)).toEqual(['lot-jan']);
   });
+
+  it('skips expired lots during FIFO allocation even when they have remainingPoints > 0', () => {
+    const now = new Date('2026-09-01T12:00:00Z');
+    const lots = [
+      { id: 'lot-expired', remainingPoints: 500, earnedAt: new Date('2025-08-01'), expiresAt: new Date('2026-08-01') },
+      { id: 'lot-feb', remainingPoints: 120, earnedAt: new Date('2026-02-01'), expiresAt: new Date('2027-02-01') },
+      { id: 'lot-jun', remainingPoints: 200, earnedAt: new Date('2026-06-01'), expiresAt: new Date('2027-06-01') },
+    ];
+
+    const allocations = allocateFifoLots(lots, 250, now);
+    expect(allocations).toEqual([
+      { lotId: 'lot-feb', points: 120 },
+      { lotId: 'lot-jun', points: 130 },
+    ]);
+  });
 });
