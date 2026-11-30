@@ -11,6 +11,10 @@
 - D-002 · Full-stack TypeScript architecture (Express, Prisma, PostgreSQL, React, Vite, Tailwind)
 - D-003 · Poiana Avrigului & Green Garden loyalty program business rules
 - D-004 · Demo feedback UI requirements (staff phone search button & voucher peak-season header)
+- D-005 · Active vouchers expire in 10 minutes with automatic FIFO point refund
+- D-006 · Single-modal staff POS award flow with mandatory receipt or bill number
+- D-007 · Strict role separation in navigation and universal account profile with avatar
+- D-008 · Scheduled background job for FIFO lot and 10-minute voucher expirations
 
 ---
 
@@ -36,7 +40,7 @@
 ## D-003 · Poiana Avrigului & Green Garden loyalty program business rules
 - **Status:** approved
 - **Date:** 2026-11-25
-- **Rule:** Loyalty points earn at `Math.floor(eligibleAmount / 10)` (1 pt / 10 lei, excluding tourist taxes and special tariff events; online bookings included); points expire in 12 calendar months per `PointLot` and are spent FIFO; `LoyaltyLedger` is immutable for at least 5 years (no manual admin adjustments; only Manager/Owner cancellations within 30 days with a mandatory written reason, invalidating unused vouchers and allowing negative `debtPoints` balance); tiers (`Bronze` 0–149 / 0%, `Silver` 150–499 / 3%, `Gold` 500+ / 5%) use trailing 12-month earned points; bonuses (+20 signup, +30 first visit, +50 first visit at the other location); rewards catalog (500 / 1000 / 2500 / 5000 pts) issues single-use 6-month vouchers (max 3 active/guest, cross-location, blocked during peak season 1 Jul–31 Aug and legal holidays, points refunded if expired unused); transactions >1.000 lei require Manager approval; non-blocking fraud alerts emit at ≥5 grants/day/guest/location and ≥5/week same staff+guest; simultaneous campaigns never stack (highest multiplier applies).
+- **Rule:** Loyalty points earn at `Math.floor(eligibleAmount / 10)` (1 pt / 10 lei, excluding tourist taxes and special tariff events; online bookings included); points expire in 12 calendar months per `PointLot` and are spent FIFO; `LoyaltyLedger` is immutable for at least 5 years (no manual admin adjustments; only Manager/Owner cancellations within 30 days with a mandatory written reason, invalidating unused vouchers and allowing negative `debtPoints` balance); tiers (`Bronze` 0–149 / 0%, `Silver` 150–499 / 3%, `Gold` 500+ / 5%) use trailing 12-month earned points; bonuses (+20 signup, +30 first visit, +50 first visit at the other location); rewards catalog (500 / 1000 / 2500 / 5000 pts) issues single-use vouchers (max 3 active/guest, cross-location, blocked during peak season 1 Jul–31 Aug and legal holidays, points refunded if expired unused); transactions >1.000 lei require Manager approval; non-blocking fraud alerts emit at ≥5 grants/day/guest/location and ≥5/week same staff+guest; simultaneous campaigns never stack (highest multiplier applies).
 - **Why:** Explicitly agreed and confirmed in writing by the business owner in the requirements interview (`25.11.2026`).
 - **Evidence:** `INTERVIEW · Pensiunea Poiana Avrigului și Green Garden.pdf` (pages 1–13) and approved `/plan`.
 - **Source:** user · confidence high
@@ -50,3 +54,43 @@
 - **Evidence:** `INTERVIEW · Pensiunea Poiana Avrigului și Green Garden.pdf` (page 13) and approved `/plan`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-25
+
+## D-005 · Active vouchers expire in 10 minutes with automatic FIFO point refund
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Claimed reward vouchers expire exactly 10 minutes (`VOUCHER_VALIDITY_MINUTES = 10`) after issuance; expired unused vouchers are marked `EXPIRED` and their points are refunded to the original `PointLot` entries with a `VOUCHER_EXPIRE_REFUND` ledger entry.
+- **Why:** Prevents guests from hoarding claimed vouchers for months while ensuring they never lose points if they cannot scan in time at the counter.
+- **Rejected:** Leaving claimed vouchers active for 6 months.
+- **Evidence:** `backend/src/modules/vouchers/rules.ts`, `backend/src/modules/vouchers/service.ts`, commit b5bf2cb
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-006 · Single-modal staff POS award flow with mandatory receipt or bill number
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Staff award points exclusively inside `AwardPointsModal` after QR scan or phone lookup, requiring location selection and either a receipt (`BF #`) or bill (`NOTĂ #`) number; closing with `X` resets selection and awards zero points.
+- **Why:** Eliminates duplicate on-page forms and accidental partial submissions while enforcing fiscal traceability per transaction.
+- **Rejected:** Keeping a secondary static form below the QR scanner on `StaffPOS.tsx`.
+- **Evidence:** `frontend/src/components/StaffPOS.tsx`, `frontend/src/components/AwardPointsModal.tsx`, commit bf049b8
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-007 · Strict role separation in navigation and universal account profile with avatar
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Only `GUEST` accounts see the digital loyalty card and points; `STAFF`, `MANAGER`, and `OWNER` see operational views only, while all authenticated roles share `PUT /api/auth/profile` and the top-right profile dropdown (`AccountSettings`) to update contact details, password, and avatar photo.
+- **Why:** Prevents internal staff/manager card abuse while allowing every user to manage their credentials and profile picture.
+- **Rejected:** Exposing the guest loyalty card tab to staff and manager accounts.
+- **Evidence:** `frontend/src/App.tsx`, `frontend/src/components/AccountSettings.tsx`, `backend/src/modules/auth/routes.ts`, commits 515a1b1, f34c7e8, ebb0489
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-008 · Scheduled background job for FIFO lot and 10-minute voucher expirations
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** The backend server runs `startExpirationScheduler` every 60 seconds (`runScheduledExpirationJob`) to process expired 12-month `PointLot` entries, 30-day expiry warnings, and expired 10-minute vouchers proactively in addition to request-time checks.
+- **Why:** Satisfies proactive scheduled expiration requirements and keeps guest balances and notifications up to date even without active page visits.
+- **Rejected:** Relying solely on lazy expiration during `GET /api/guest/summary`.
+- **Evidence:** `backend/src/modules/loyalty/scheduler.ts`, `backend/src/server.ts`, commit 9cb8003
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
