@@ -189,6 +189,9 @@ export function GuestPortal() {
     if (code.includes('NOTA')) {
       return '/images/restaurant.jpg';
     }
+    if (code.includes('RED-100')) {
+      return '/images/reducere-100.jpg';
+    }
     return 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&auto=format&fit=crop&q=80';
   }
 
