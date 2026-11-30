@@ -315,75 +315,121 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
       </section>
 
       {/* 3. Team Management */}
-      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-          <UserPlus className="h-5 w-5 text-[var(--color-brand)]" />
-          <span>Administrare conturi echipă</span>
-        </h2>
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
+            <UserPlus className="h-5 w-5 text-[var(--color-brand)]" />
+            <span>Administrare conturi echipă</span>
+          </h2>
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+            Adaugă personal nou și gestionează accesul activ în locație.
+          </p>
+        </div>
 
-        <form onSubmit={handleCreateStaff} className="mb-4 grid gap-2 sm:grid-cols-3">
-          <input
-            type="text"
-            required
-            value={staffName}
-            onChange={(e) => setStaffName(e.target.value)}
-            placeholder="Nume angajat"
-            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
-          />
-          <input
-            type="email"
-            required
-            value={staffEmail}
-            onChange={(e) => setStaffEmail(e.target.value)}
-            placeholder="Email"
-            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
-          />
-          <input
-            type="tel"
-            required
-            value={staffPhone}
-            onChange={(e) => setStaffPhone(e.target.value)}
-            placeholder="Telefon"
-            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={staffPassword}
-            onChange={(e) => setStaffPassword(e.target.value)}
-            placeholder="Parolă inițială"
-            className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
-          />
-          {user.role === 'OWNER' && (
-            <>
-              <select
-                value={staffRole}
-                onChange={(e) => setStaffRole(e.target.value as 'STAFF' | 'MANAGER')}
-                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
-              >
-                <option value="STAFF">Angajat (Recepție/Restaurant)</option>
-                <option value="MANAGER">Manager locație</option>
-              </select>
-              <select
-                value={staffLocationId}
-                onChange={(e) => setStaffLocationId(e.target.value)}
-                className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
-              >
-                {locations.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <button
-            type="submit"
-            className="min-h-[40px] rounded-[var(--radius-sm)] bg-[var(--color-brand)] px-4 text-xs font-semibold text-[var(--color-brand-fg)]"
-          >
-            Creează cont
-          </button>
+        {/* Formular Adăugare Membru Echipă */}
+        <form onSubmit={handleCreateStaff} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 p-4 space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+            Adaugă utilizator nou
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Nume și prenume
+              </label>
+              <input
+                type="text"
+                required
+                value={staffName}
+                onChange={(e) => setStaffName(e.target.value)}
+                placeholder="ex. Mihai Popa"
+                className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Adresă email
+              </label>
+              <input
+                type="email"
+                required
+                value={staffEmail}
+                onChange={(e) => setStaffEmail(e.target.value)}
+                placeholder="angajat@locatie.ro"
+                className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Număr de telefon
+              </label>
+              <input
+                type="tel"
+                required
+                value={staffPhone}
+                onChange={(e) => setStaffPhone(e.target.value)}
+                placeholder="07XXXXXXXX"
+                className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Parolă inițială
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={staffPassword}
+                onChange={(e) => setStaffPassword(e.target.value)}
+                placeholder="Minim 6 caractere"
+                className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+              />
+            </div>
+
+            {user.role === 'OWNER' && (
+              <>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                    Rol utilizator
+                  </label>
+                  <select
+                    value={staffRole}
+                    onChange={(e) => setStaffRole(e.target.value as 'STAFF' | 'MANAGER')}
+                    className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+                  >
+                    <option value="STAFF">Angajat (Recepție/Restaurant)</option>
+                    <option value="MANAGER">Manager locație</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                    Locație alocată
+                  </label>
+                  <select
+                    value={staffLocationId}
+                    onChange={(e) => setStaffLocationId(e.target.value)}
+                    className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+                  >
+                    {locations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-6 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-800 active:scale-95 transition"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Creează cont angajat</span>
+            </button>
+          </div>
         </form>
 
         <div className="divide-y divide-[var(--color-border)] text-xs">
