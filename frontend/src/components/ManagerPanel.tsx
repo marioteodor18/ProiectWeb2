@@ -1,5 +1,5 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Check, Gift, RotateCcw, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from 'react';
+import { Check, Gift, ImagePlus, RotateCcw, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { AuthUser, LocationItem } from '../types/loyalty';
 
@@ -49,6 +49,7 @@ interface ManagedReward {
   description: string;
   pointsCost: number;
   discountAmount: string | null;
+  imageUrl?: string | null;
   isActive: boolean;
 }
 
@@ -65,6 +66,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
   const [rewardDescription, setRewardDescription] = useState('');
   const [rewardCost, setRewardCost] = useState('250');
   const [rewardDiscount, setRewardDiscount] = useState('');
+  const [rewardImageUrl, setRewardImageUrl] = useState('');
 
   // Cancellation modal state
   const [cancelTx, setCancelTx] = useState<ManagedTx | null>(null);
@@ -182,6 +184,28 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
     await loadAll();
   }
 
+  function handleRewardImageUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 800;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setRewardImageUrl(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleCreateReward(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -194,6 +218,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
           description: rewardDescription,
           pointsCost: Number(rewardCost),
           discountAmount: rewardDiscount ? Number(rewardDiscount) : null,
+          imageUrl: rewardImageUrl.trim() || null,
         }),
       });
       setSuccess(`Oferta „${rewardTitle}” a fost adăugată în catalog.`);
@@ -201,6 +226,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
       setRewardDescription('');
       setRewardCost('250');
       setRewardDiscount('');
+      setRewardImageUrl('');
       await loadAll();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Eroare la adăugarea ofertei.');
@@ -582,6 +608,47 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
                 className="min-h-[42px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
               />
             </div>
+            <div className="sm:col-span-2 space-y-2">
+              <label className="mb-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+                Imagine ofertă (opțional — încarcă din telefon/PC sau introdu link)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-semibold hover:border-[var(--color-brand)] transition">
+                  <ImagePlus className="h-4 w-4 text-[var(--color-brand)]" />
+                  <span>Încarcă fotografie</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleRewardImageUpload}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="url"
+                  value={rewardImageUrl.startsWith('data:') ? '' : rewardImageUrl}
+                  onChange={(e) => setRewardImageUrl(e.target.value)}
+                  placeholder="sau lipește link imagine (https://...)"
+                  className="min-h-[40px] flex-1 min-w-[180px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs focus:border-[var(--color-brand)] focus:outline-none"
+                />
+              </div>
+              {rewardImageUrl && (
+                <div className="relative inline-block overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                  <img
+                    src={rewardImageUrl}
+                    alt="Previzualizare ofertă"
+                    className="h-24 w-40 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setRewardImageUrl('')}
+                    aria-label="Șterge imaginea"
+                    className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex justify-end pt-2">
@@ -598,11 +665,20 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
         <div className="divide-y divide-[var(--color-border)] text-xs">
           {rewards.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-              <div>
-                <p className="font-semibold">
-                  {r.title} · <span className="text-[var(--color-brand)]">{r.pointsCost} pct</span>
-                </p>
-                <p className="text-[var(--color-text-muted)]">{r.description}</p>
+              <div className="flex items-center gap-3">
+                {r.imageUrl && (
+                  <img
+                    src={r.imageUrl}
+                    alt={r.title}
+                    className="h-10 w-14 shrink-0 rounded-lg object-cover border border-[var(--color-border)]"
+                  />
+                )}
+                <div>
+                  <p className="font-semibold">
+                    {r.title} · <span className="text-[var(--color-brand)]">{r.pointsCost} pct</span>
+                  </p>
+                  <p className="text-[var(--color-text-muted)]">{r.description}</p>
+                </div>
               </div>
               <button
                 type="button"

@@ -191,6 +191,7 @@ model Reward {
   description    String
   pointsCost     Int
   discountAmount Int?
+  imageUrl       String?
   isActive       Boolean   @default(true)
   vouchers       Voucher[]
 }

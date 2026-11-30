@@ -52,6 +52,7 @@ export interface RewardItem {
   description: string;
   pointsCost: number;
   discountAmount: number | null;
+  imageUrl?: string | null;
 }
 
 export interface VoucherItem {

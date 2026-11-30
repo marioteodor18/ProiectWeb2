@@ -220,7 +220,10 @@ export function GuestPortal() {
       ? Math.min(100, Math.round(((summary.tier.earnedLast12Months - 150) / 350) * 100))
       : Math.min(100, Math.round((summary.tier.earnedLast12Months / 150) * 100));
 
-  function getRewardThumbnail(code: string) {
+  function getRewardThumbnail(code: string, imageUrl?: string | null) {
+    if (imageUrl) {
+      return imageUrl;
+    }
     if (code.includes('MIC-DEJUN')) {
       return 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=400&auto=format&fit=crop&q=80';
     }
@@ -596,7 +599,7 @@ export function GuestPortal() {
               >
                 {/* Imagine de fundal pentru voucherul activ */}
                 <img
-                  src={getRewardThumbnail(v.reward.code)}
+                  src={getRewardThumbnail(v.reward.code, v.reward.imageUrl)}
                   alt={v.reward.title}
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 dark:opacity-25"
                 />
@@ -722,7 +725,7 @@ export function GuestPortal() {
                   {/* Poză de prezentare Recompensă */}
                   <div className="relative h-32 w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800">
                     <img
-                      src={getRewardThumbnail(r.code)}
+                      src={getRewardThumbnail(r.code, r.imageUrl)}
                       alt={r.title}
                       className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                       loading="lazy"

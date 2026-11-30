@@ -14,7 +14,7 @@ export function createApp() {
 
   app.use(helmet());
   app.use(cors());
-  app.use(express.json());
+  app.use(express.json({ limit: '5mb' }));
 
   app.get('/api/health', async (_req, res) => {
     try {

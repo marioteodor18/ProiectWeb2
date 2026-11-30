@@ -234,6 +234,7 @@ const createRewardSchema = z.object({
   description: z.string().trim().min(5, 'Descrierea trebuie să aibă minim 5 caractere.'),
   pointsCost: z.coerce.number().int().min(10, 'Costul minim este 10 puncte.'),
   discountAmount: z.coerce.number().positive().optional().nullable(),
+  imageUrl: z.string().trim().optional().nullable(),
 });
 
 managerRouter.post('/rewards', async (req, res, next) => {
@@ -248,6 +249,7 @@ managerRouter.post('/rewards', async (req, res, next) => {
         description: data.description,
         pointsCost: data.pointsCost,
         discountAmount: data.discountAmount ?? null,
+        imageUrl: data.imageUrl || null,
         isActive: true,
       },
     });
