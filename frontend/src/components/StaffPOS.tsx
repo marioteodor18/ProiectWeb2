@@ -365,145 +365,40 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
               </div>
             )}
 
-            {selectedGuest && (
-              <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3.5 text-sm text-[var(--color-success-text)]">
+            {selectedGuest && !awardModalOpen && (
+              <div className="mt-4 rounded-xl border-2 border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-bold text-base">{selectedGuest.name}</p>
-                    <p className="text-xs">
-                      Tel: {selectedGuest.phone} · Sold: <strong>{selectedGuest.spendableBalance} pct</strong>
+                    <p className="font-black text-base text-[var(--color-text)]">{selectedGuest.name}</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Tel: {selectedGuest.phone} · Sold: <strong className="text-emerald-700 dark:text-emerald-300 font-bold">{selectedGuest.spendableBalance} pct</strong>
                     </p>
-                    <span className="mt-1 inline-block rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-neutral-900">
-                      Nivel {selectedGuest.tier} · {selectedGuest.discountPercent}% reducere
+                    <span className="mt-1 inline-block rounded-full bg-white dark:bg-neutral-800 border border-[var(--color-border)] px-2.5 py-0.5 text-[11px] font-bold text-neutral-900 dark:text-neutral-100 shadow-sm">
+                      Nivel {selectedGuest.tier}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setAwardModalOpen(true)}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-black text-white shadow-md hover:bg-emerald-800 active:scale-95"
-                  >
-                    <Coins className="h-4 w-4" />
-                    <span>Deschide Acordare Puncte</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAwardModalOpen(true)}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white shadow-md hover:bg-emerald-800 active:scale-95 transition"
+                    >
+                      <Coins className="h-4 w-4" />
+                      <span>Continuă Acordarea</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGuest(null)}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-text-muted)] hover:text-red-600 transition"
+                      title="Anulează selecția oaspetelui"
+                    >
+                      Anulează
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
           </div>
-
-          {selectedGuest && (
-            <form
-              onSubmit={handlePurchaseSubmit}
-              className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]"
-            >
-              <h2 className="text-base font-bold">2. Introdu suma de pe bon</h2>
-
-              {purchaseError && (
-                <div className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3 text-xs text-[var(--color-danger-text)]">
-                  {purchaseError}
-                </div>
-              )}
-              {purchaseResult && (
-                <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success-text)]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{purchaseResult}</span>
-                </div>
-              )}
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="gross-amount">
-                    Sumă totală bon (lei)
-                  </label>
-                  <input
-                    id="gross-amount"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    required
-                    value={grossAmount}
-                    onChange={(e) => setGrossAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="excluded-amount">
-                    Taxe turistice / tarif special exclus (lei)
-                  </label>
-                  <input
-                    id="excluded-amount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={excludedAmount}
-                    onChange={(e) => setExcludedAmount(e.target.value)}
-                    className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="service-type">
-                    Serviciu
-                  </label>
-                  <select
-                    id="service-type"
-                    value={serviceType}
-                    onChange={(e) =>
-                      setServiceType(
-                        e.target.value as 'ACCOMMODATION' | 'RESTAURANT' | 'BAR' | 'OTHER'
-                      )
-                    }
-                    className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
-                  >
-                    <option value="ACCOMMODATION">Cazare (inclusiv online)</option>
-                    <option value="RESTAURANT">Restaurant</option>
-                    <option value="BAR">Bar / Terasă</option>
-                    <option value="OTHER">Alt serviciu</option>
-                  </select>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold" htmlFor="receipt-ref">
-                      Nr. bon / notă plată:
-                    </label>
-                    <span className="text-[10px] font-black text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
-                      * Obligatoriu
-                    </span>
-                  </div>
-                  <input
-                    id="receipt-ref"
-                    type="text"
-                    required
-                    value={receiptRef}
-                    onChange={(e) => setReceiptRef(e.target.value)}
-                    placeholder="Număr bon sau notă fiscală"
-                    className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-emerald-600 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-[var(--radius-sm)] bg-[var(--color-surface-muted)] p-3 text-xs">
-                <p>
-                  Sumă eligibilă: <strong>{eligiblePreview.toFixed(2)} lei</strong> → Calcul automat
-                  bază: <strong>{previewPoints} puncte</strong> (1 pct / 10 lei, rotunjire în jos;
-                  eventualele campanii 2x se aplică automat).
-                </p>
-                {eligiblePreview > 1000 && (
-                  <p className="mt-1 font-semibold text-[var(--color-warning-text)]">
-                    Atenție: suma depășește 1.000 lei și va necesita aprobarea managerului din
-                    aplicație.
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingPurchase || eligiblePreview <= 0}
-                className="min-h-[44px] w-full rounded-[var(--radius-sm)] bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-fg)] hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
-              >
-                {submittingPurchase ? 'Se înregistrează...' : 'Confirmă și calculează puncte'}
-              </button>
-            </form>
-          )}
         </div>
       )}
 
@@ -636,9 +531,13 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
         guest={selectedGuest}
         locations={locations}
         defaultLocationId={selectedLocationId}
-        onClose={() => setAwardModalOpen(false)}
+        onClose={() => {
+          setAwardModalOpen(false);
+          setSelectedGuest(null);
+        }}
         onScanAnother={() => {
           setAwardModalOpen(false);
+          setSelectedGuest(null);
           setFullScannerOpen(true);
         }}
         onSuccessRefresh={() => {
