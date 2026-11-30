@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Camera, LogOut, Moon, Sun, Trees, User as UserIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, ChevronDown, LogOut, Moon, Sun, Trees, User as UserIcon } from 'lucide-react';
 import { AccountSettings } from './components/AccountSettings';
 import { AuthScreen } from './components/AuthScreen';
 import { GuestPortal } from './components/GuestPortal';
@@ -27,6 +27,20 @@ export function App() {
   const [view, setView] = useState<ViewMode>('guest');
   const [checkingSession, setCheckingSession] = useState(true);
   const [dark, setDark] = useState(() => localStorage.getItem('pw2_theme') === 'dark');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    }
+    if (profileMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [profileMenuOpen]);
 
   // Global Quick QR Scanner & Award Modal
   const [globalScannerOpen, setGlobalScannerOpen] = useState(false);
@@ -169,33 +183,68 @@ export function App() {
             {user && <NotificationBell />}
 
             {user && (
-              <button
-                type="button"
-                aria-label="Contul meu"
-                onClick={() =>
-                  setView((prev) => (prev === 'account' ? defaultViewForRole(user.role) : 'account'))
-                }
-                className={`flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-medium transition ${
-                  view === 'account'
-                    ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                    : 'border-[var(--color-border)] hover:border-[var(--color-brand)]'
-                }`}
-              >
-                <UserIcon className="h-4 w-4" />
-                <span className="hidden sm:inline">Contul meu</span>
-              </button>
-            )}
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  aria-label="Meniu cont"
+                  onClick={() => setProfileMenuOpen((o) => !o)}
+                  className={`flex min-h-[40px] items-center gap-2 rounded-full border pl-1.5 pr-2.5 text-xs font-semibold transition ${
+                    view === 'account' || profileMenuOpen
+                      ? 'border-[var(--color-brand)] bg-[var(--color-accent-soft)] text-[var(--color-brand)]'
+                      : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]'
+                  }`}
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand)] text-[11px] font-bold text-[var(--color-brand-fg)]">
+                    {user.name
+                      .split(' ')
+                      .map((p) => p[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </span>
+                  <span className="hidden max-w-[110px] truncate sm:inline">
+                    {user.name.split(' ')[0]}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                </button>
 
-            {user && (
-              <button
-                type="button"
-                aria-label="Deconectare"
-                onClick={handleLogout}
-                className="flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 text-xs font-medium hover:border-[var(--color-danger-border)]"
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Ieșire</span>
-              </button>
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl z-50">
+                    <div className="border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]/60 px-4 py-3">
+                      <p className="truncate text-xs font-bold text-[var(--color-text)]">
+                        {user.name}
+                      </p>
+                      <p className="truncate text-[11px] text-[var(--color-text-muted)]">
+                        {user.phone}
+                      </p>
+                    </div>
+                    <div className="p-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setView('account');
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-muted)] transition"
+                      >
+                        <UserIcon className="h-4 w-4 text-[var(--color-brand)]" />
+                        <span>Contul meu (Date &amp; Parolă)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          handleLogout();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--color-danger-text)] hover:bg-[var(--color-danger-bg)] transition"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Ieșire din cont</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
