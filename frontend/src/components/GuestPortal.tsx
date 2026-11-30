@@ -12,11 +12,13 @@ import {
   Coffee,
   Gift,
   History,
+  Maximize2,
   QrCode,
   Sparkles,
   Tag,
   Ticket,
   Utensils,
+  X,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { GuestSummaryResponse, RewardItem } from '../types/loyalty';
@@ -32,7 +34,11 @@ export function GuestPortal() {
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [redeemingId, setRedeemingId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<{
+    code: string;
+    title: string;
+    expiresAt: string;
+  } | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -301,15 +307,44 @@ export function GuestPortal() {
                   </p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2.5">
+                <div
+                  onClick={() =>
+                    setSelectedVoucherForModal({
+                      code: v.code,
+                      title: v.reward.title,
+                      expiresAt: v.expiresAt,
+                    })
+                  }
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      setSelectedVoucherForModal({
+                        code: v.code,
+                        title: v.reward.title,
+                        expiresAt: v.expiresAt,
+                      });
+                    }
+                  }}
+                  className="mt-3 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2.5 cursor-pointer hover:border-[var(--color-brand)] transition group"
+                  title="Apasă pentru a mări codul QR"
+                >
                   <div>
-                    <p className="text-[10px] text-[var(--color-text-muted)]">Cod voucher:</p>
+                    <p className="text-[10px] text-[var(--color-text-muted)] flex items-center gap-1">
+                      <span>Cod voucher:</span>
+                      <span className="text-[9px] text-[var(--color-brand)] font-semibold group-hover:underline">
+                        (Mărește QR)
+                      </span>
+                    </p>
                     <p className="font-mono text-sm font-extrabold text-[var(--color-brand)]">
                       {v.code}
                     </p>
                   </div>
-                  <div className="rounded-[var(--radius-sm)] bg-white p-1.5 shadow-sm">
+                  <div className="relative rounded-[var(--radius-sm)] bg-white p-1.5 shadow-sm group-hover:ring-2 group-hover:ring-[var(--color-brand)] transition">
                     <QRCodeSVG value={v.code} size={70} />
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-[var(--radius-sm)] opacity-0 group-hover:opacity-100 transition">
+                      <Maximize2 className="h-5 w-5 text-white drop-shadow" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -472,6 +507,74 @@ export function GuestPortal() {
           </div>
         )}
       </div>
+
+      {/* POPUP MODAL QR VOUCHER MĂRIT HD */}
+      {selectedVoucherForModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn"
+          onClick={() => setSelectedVoucherForModal(null)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center shadow-2xl space-y-4 animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Buton închidere X */}
+            <button
+              type="button"
+              onClick={() => setSelectedVoucherForModal(null)}
+              aria-label="Închide fereastra"
+              className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-muted)] hover:bg-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div>
+              <span className="inline-block rounded-full bg-[var(--color-success-bg)] px-3 py-1 text-xs font-bold text-[var(--color-success-text)] mb-2">
+                Voucher Activ
+              </span>
+              <h3 className="text-lg font-black text-[var(--color-text)] leading-snug">
+                {selectedVoucherForModal.title}
+              </h3>
+              <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                Prezintă acest cod la recepție sau la masă pentru scanare
+              </p>
+            </div>
+
+            {/* Cod QR Mărit HD */}
+            <div className="flex justify-center py-2">
+              <div className="rounded-2xl bg-white p-5 shadow-inner ring-4 ring-[var(--color-brand)]/20">
+                <QRCodeSVG
+                  value={selectedVoucherForModal.code}
+                  size={240}
+                  level="H"
+                  includeMargin={false}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                Cod Alfanumeric:
+              </p>
+              <p className="font-mono text-xl font-black tracking-wider text-[var(--color-brand)] bg-[var(--color-surface-muted)] py-1.5 px-3 rounded-lg border border-[var(--color-border)] inline-block">
+                {selectedVoucherForModal.code}
+              </p>
+            </div>
+
+            <p className="text-[11px] text-[var(--color-text-muted)]">
+              Valabil până la {new Date(selectedVoucherForModal.expiresAt).toLocaleDateString('ro-RO')}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setSelectedVoucherForModal(null)}
+              className="w-full rounded-xl bg-[var(--color-brand)] py-3 text-sm font-bold text-white hover:bg-[var(--color-brand-hover)] transition"
+            >
+              Închide
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
