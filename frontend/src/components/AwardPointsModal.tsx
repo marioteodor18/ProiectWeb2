@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Coins,
   FileText,
+  Lock,
   MapPin,
   Receipt,
   RefreshCw,
@@ -34,6 +35,7 @@ interface AwardPointsModalProps {
   guest: ScannedGuest | null;
   locations: LocationItem[];
   defaultLocationId?: string;
+  lockedLocationId?: string | null;
   onClose: () => void;
   onScanAnother: () => void;
   onSuccessRefresh?: () => void;
@@ -44,10 +46,12 @@ export function AwardPointsModal({
   guest,
   locations,
   defaultLocationId,
+  lockedLocationId,
   onClose,
   onScanAnother,
   onSuccessRefresh,
 }: AwardPointsModalProps) {
+  const isLocationLocked = Boolean(lockedLocationId);
   // Ensure we find Poiana Avrigului and Green Garden
   const poianaLoc = locations.find((l) => l.code === 'POIANA_AVRIGULUI') || locations[0];
   const greenLoc = locations.find((l) => l.code === 'GREEN_GARDEN') || locations[1] || locations[0];
@@ -82,7 +86,9 @@ export function AwardPointsModal({
       setExcludedAmount('0');
       setReceiptNumber('');
       setBillNumber('');
-      if (defaultLocationId) {
+      if (lockedLocationId) {
+        setSelectedLocId(lockedLocationId);
+      } else if (defaultLocationId) {
         setSelectedLocId(defaultLocationId);
       } else if (poianaLoc?.id) {
         setSelectedLocId(poianaLoc.id);
@@ -91,7 +97,7 @@ export function AwardPointsModal({
         amountInputRef.current?.focus();
       }, 150);
     }
-  }, [isOpen, guest, defaultLocationId, poianaLoc]);
+  }, [isOpen, guest, defaultLocationId, lockedLocationId, poianaLoc]);
 
   if (!isOpen || !guest) return null;
 
@@ -271,23 +277,34 @@ export function AwardPointsModal({
                 </div>
               </div>
 
-              {/* 1. SELECTARE LOCAȚIE (CERINȚĂ SPECIALĂ) */}
+              {/* 1. SELECTARE LOCAȚIE */}
               <div>
                 <label className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
-                  <MapPin className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Selectează Locația pentru Puncte:</span>
+                  {isLocationLocked ? (
+                    <Lock className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <MapPin className="h-3.5 w-3.5 text-emerald-600" />
+                  )}
+                  <span>
+                    {isLocationLocked
+                      ? 'Locație alocată contului tău:'
+                      : 'Selectează Locația pentru Puncte:'}
+                  </span>
                 </label>
 
                 <div className="grid grid-cols-2 gap-2.5">
                   {/* Card 1: Poiana Avrigului */}
                   <button
                     type="button"
+                    disabled={isLocationLocked && poianaLoc?.id !== lockedLocationId}
                     onClick={() => {
-                      if (poianaLoc) setSelectedLocId(poianaLoc.id);
+                      if (!isLocationLocked && poianaLoc) setSelectedLocId(poianaLoc.id);
                     }}
                     className={`relative flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${
                       selectedLocId === poianaLoc?.id
                         ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-md ring-2 ring-emerald-500/20'
+                        : isLocationLocked
+                        ? 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 text-[var(--color-text-muted)] opacity-40 cursor-not-allowed'
                         : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-neutral-300'
                     }`}
                   >
@@ -312,12 +329,15 @@ export function AwardPointsModal({
                   {/* Card 2: Green Garden */}
                   <button
                     type="button"
+                    disabled={isLocationLocked && greenLoc?.id !== lockedLocationId}
                     onClick={() => {
-                      if (greenLoc) setSelectedLocId(greenLoc.id);
+                      if (!isLocationLocked && greenLoc) setSelectedLocId(greenLoc.id);
                     }}
                     className={`relative flex flex-col items-center justify-center rounded-xl border-2 p-3 text-center transition-all ${
                       selectedLocId === greenLoc?.id
                         ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-md ring-2 ring-emerald-500/20'
+                        : isLocationLocked
+                        ? 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 text-[var(--color-text-muted)] opacity-40 cursor-not-allowed'
                         : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-neutral-300'
                     }`}
                   >

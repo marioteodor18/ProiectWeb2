@@ -531,6 +531,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
         guest={selectedGuest}
         locations={locations}
         defaultLocationId={selectedLocationId}
+        lockedLocationId={user.role === 'STAFF' ? user.locationId : null}
         onClose={() => {
           setAwardModalOpen(false);
           setSelectedGuest(null);

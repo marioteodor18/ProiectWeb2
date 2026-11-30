@@ -355,6 +355,8 @@ export function App() {
         isOpen={globalAwardModalOpen}
         guest={globalScannedGuest}
         locations={locations}
+        defaultLocationId={user?.locationId ?? undefined}
+        lockedLocationId={user?.role === 'STAFF' ? user.locationId : null}
         onClose={() => setGlobalAwardModalOpen(false)}
         onScanAnother={() => {
           setGlobalAwardModalOpen(false);

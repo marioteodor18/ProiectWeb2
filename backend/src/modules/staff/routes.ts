@@ -10,9 +10,25 @@ export const staffRouter = Router();
 
 staffRouter.use(authenticateJWT, requireRole(Role.STAFF, Role.MANAGER, Role.OWNER));
 
-function resolveEffectiveLocationId(reqLocationId: string | null, bodyLocationId?: string): string {
+function resolveEffectiveLocationId(
+  user: { role: Role; locationId: string | null },
+  bodyLocationId?: string
+): string {
+  if (user.role === Role.STAFF) {
+    if (!user.locationId) {
+      throw new AppError(403, 'Contul tău de angajat nu are o locație alocată.');
+    }
+    if (bodyLocationId && bodyLocationId !== user.locationId) {
+      throw new AppError(
+        403,
+        'Ca angajat, poți acorda puncte și valida vouchere doar la locația ta alocată.'
+      );
+    }
+    return user.locationId;
+  }
+
   if (bodyLocationId) return bodyLocationId;
-  if (reqLocationId) return reqLocationId;
+  if (user.locationId) return user.locationId;
   throw new AppError(400, 'Selectează locația pentru această operațiune.');
 }
 
@@ -79,7 +95,7 @@ const purchaseSchema = z.object({
 staffRouter.post('/purchases', async (req, res, next) => {
   try {
     const data = purchaseSchema.parse(req.body);
-    const locationId = resolveEffectiveLocationId(req.user!.locationId, data.locationId);
+    const locationId = resolveEffectiveLocationId(req.user!, data.locationId);
 
     const result = await recordPurchase({
       guestId: data.guestId,
@@ -105,7 +121,7 @@ const redeemSchema = z.object({
 staffRouter.post('/vouchers/redeem', async (req, res, next) => {
   try {
     const data = redeemSchema.parse(req.body);
-    const locationId = resolveEffectiveLocationId(req.user!.locationId, data.locationId);
+    const locationId = resolveEffectiveLocationId(req.user!, data.locationId);
 
     const result = await redeemVoucherAtPOS({
       code: data.code,
