@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Check, X } from 'lucide-react';
+import { apiFetch } from '../lib/api';
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  type: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+interface NotificationBellProps {
+  onRefreshNeeded?: () => void;
+}
+
+export function NotificationBell({ onRefreshNeeded }: NotificationBellProps) {
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  async function loadNotifications() {
+    try {
+      setLoading(true);
+      const res = await apiFetch<{ notifications: NotificationItem[] }>('/api/auth/notifications');
+      setNotifications(res.notifications || []);
+    } catch {
+      // Ignoră erorile silențios
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadNotifications();
+    const interval = setInterval(loadNotifications, 30000); // refresh periodic
+    return () => clearInterval(interval);
+  }, []);
+
+  // Închidere la click în exterior
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [open]);
+
+  async function handleMarkAllAsRead() {
+    try {
+      await apiFetch('/api/auth/notifications/read', { method: 'POST' });
+      setNotifications((prev) =>
+        prev.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() }))
+      );
+      if (onRefreshNeeded) onRefreshNeeded();
+    } catch {
+      // ignore
+    }
+  }
+
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        type="button"
+        aria-label="Notificări"
+        onClick={() => {
+          setOpen(!open);
+          if (!open) {
+            loadNotifications();
+          }
+        }}
+        className="relative flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand)] transition"
+      >
+        <Bell className="h-4 w-4 text-[var(--color-text)]" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow-sm animate-pulse">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl z-50 overflow-hidden">
+          {/* Header Dropdown */}
+          <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface-muted)] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold">Notificări</span>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-red-100 dark:bg-red-950/40 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-400">
+                  {unreadCount} necitite
+                </span>
+              )}
+            </div>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllAsRead}
+                className="flex items-center gap-1 text-xs font-semibold text-[var(--color-brand)] hover:underline"
+              >
+                <Check className="h-3 w-3" />
+                <span>Marchează citite</span>
+              </button>
+            )}
+          </div>
+
+          {/* Listă Notificări */}
+          <div className="max-h-80 overflow-y-auto divide-y divide-[var(--color-border)]">
+            {loading && notifications.length === 0 ? (
+              <div className="p-4 text-center text-xs text-[var(--color-text-muted)]">
+                Se încarcă...
+              </div>
+            ) : notifications.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[var(--color-text-muted)]">
+                Nu ai nicio notificare în acest moment.
+              </div>
+            ) : (
+              notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className={`p-3.5 transition text-xs ${
+                    n.readAt
+                      ? 'bg-[var(--color-surface)] opacity-85'
+                      : 'bg-emerald-50/50 dark:bg-emerald-950/20 font-medium'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className={`text-xs ${n.readAt ? 'font-semibold' : 'font-bold text-[var(--color-brand)]'}`}>
+                      {n.title}
+                    </p>
+                    <span className="text-[10px] text-[var(--color-text-muted)] shrink-0">
+                      {new Date(n.createdAt).toLocaleDateString('ro-RO', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--color-text-muted)] leading-relaxed">
+                    {n.body}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

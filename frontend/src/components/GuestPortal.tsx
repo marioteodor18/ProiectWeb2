@@ -417,7 +417,7 @@ export function GuestPortal() {
       )}
 
       {/* ============================================================ */}
-      {/* 4. DETALII SECUNDARE: ISTORIC ȘI NOTIFICĂRI (PLIABILE)       */}
+      {/* 4. DETALII SECUNDARE: ISTORIC TRANZACȚII                     */}
       {/* ============================================================ */}
       <div className="space-y-3 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-4">
@@ -429,18 +429,6 @@ export function GuestPortal() {
             <History className="h-4 w-4" />
             <span>{showHistory ? 'Ascunde istoricul tranzacțiilor' : 'Istoric tranzacții'}</span>
             {showHistory ? <ChevronUp className="h-3.5 w-3.5 ml-1" /> : <ChevronDown className="h-3.5 w-3.5 ml-1" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-brand)] transition"
-          >
-            <Bell className="h-4 w-4" />
-            <span>
-              Notificări {unreadCount > 0 ? `(${unreadCount} noi)` : ''}
-            </span>
-            {showNotifications ? <ChevronUp className="h-3.5 w-3.5 ml-1" /> : <ChevronDown className="h-3.5 w-3.5 ml-1" />}
           </button>
         </div>
 
@@ -477,47 +465,7 @@ export function GuestPortal() {
             </div>
           </div>
         )}
-
-        {/* Notificări derulabile */}
-        {showNotifications && (
-          <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold">Notificări primite</h3>
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkNotificationsRead}
-                  className="rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 py-1 text-xs hover:border-[var(--color-brand)]"
-                >
-                  Marchează ca citite
-                </button>
-              )}
-            </div>
-
-            {summary.notifications.length === 0 ? (
-              <p className="text-xs text-[var(--color-text-muted)]">Nu ai notificări primite.</p>
-            ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {summary.notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`rounded-[var(--radius-sm)] border p-2.5 text-xs ${
-                      n.readAt
-                        ? 'border-[var(--color-border)] bg-[var(--color-surface)]'
-                        : 'border-[var(--color-brand)] bg-[var(--color-accent-soft)]'
-                    }`}
-                  >
-                    <p className="font-semibold">{n.title}</p>
-                    <p className="mt-0.5 text-[var(--color-text-muted)]">{n.body}</p>
-                    <p className="mt-1 text-[10px] text-[var(--color-text-muted)]">
-                      {new Date(n.createdAt).toLocaleString('ro-RO')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+      </div>
       </div>
     </div>
   );

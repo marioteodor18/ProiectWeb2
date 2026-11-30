@@ -142,6 +142,31 @@ authRouter.post('/login', async (req, res, next) => {
   }
 });
 
+authRouter.get('/notifications', authenticateJWT, async (req, res, next) => {
+  try {
+    const notifications = await prisma.notification.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+    res.json({ notifications });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/notifications/read', authenticateJWT, async (req, res, next) => {
+  try {
+    await prisma.notification.updateMany({
+      where: { userId: req.user!.id, readAt: null },
+      data: { readAt: new Date() },
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 authRouter.get('/me', authenticateJWT, async (req, res, next) => {
   try {
     const user = await prisma.user.findUniqueOrThrow({

@@ -7,6 +7,7 @@ import { OwnerDashboard } from './components/OwnerDashboard';
 import { StaffPOS } from './components/StaffPOS';
 import { FullScreenQrScannerModal } from './components/FullScreenQrScannerModal';
 import { AwardPointsModal, ScannedGuest } from './components/AwardPointsModal';
+import { NotificationBell } from './components/NotificationBell';
 import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
 import { AuthUser, LocationItem } from './types/loyalty';
 
@@ -161,6 +162,8 @@ export function App() {
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
+
+            {user && <NotificationBell />}
 
             {user && (
               <button
