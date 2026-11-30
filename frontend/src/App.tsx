@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Camera, LogOut, Moon, Sun, Trees } from 'lucide-react';
+import { Camera, LogOut, Moon, Sun, Trees, User as UserIcon } from 'lucide-react';
+import { AccountSettings } from './components/AccountSettings';
 import { AuthScreen } from './components/AuthScreen';
 import { GuestPortal } from './components/GuestPortal';
 import { ManagerPanel } from './components/ManagerPanel';
@@ -11,7 +12,7 @@ import { NotificationBell } from './components/NotificationBell';
 import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
 import { AuthUser, LocationItem } from './types/loyalty';
 
-type ViewMode = 'guest' | 'staff' | 'manager' | 'owner';
+type ViewMode = 'guest' | 'staff' | 'manager' | 'owner' | 'account';
 
 function defaultViewForRole(role: AuthUser['role']): ViewMode {
   if (role === 'OWNER') return 'owner';
@@ -170,6 +171,24 @@ export function App() {
             {user && (
               <button
                 type="button"
+                aria-label="Contul meu"
+                onClick={() =>
+                  setView((prev) => (prev === 'account' ? defaultViewForRole(user.role) : 'account'))
+                }
+                className={`flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 text-xs font-medium transition ${
+                  view === 'account'
+                    ? 'border-[var(--color-brand)] bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                    : 'border-[var(--color-border)] hover:border-[var(--color-brand)]'
+                }`}
+              >
+                <UserIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Contul meu</span>
+              </button>
+            )}
+
+            {user && (
+              <button
+                type="button"
                 aria-label="Deconectare"
                 onClick={handleLogout}
                 className="flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-3 text-xs font-medium hover:border-[var(--color-danger-border)]"
@@ -236,6 +255,12 @@ export function App() {
               setUser(u);
               setView(defaultViewForRole(u.role));
             }}
+          />
+        ) : view === 'account' ? (
+          <AccountSettings
+            user={user}
+            onUserUpdated={(updated) => setUser(updated)}
+            onBack={() => setView(defaultViewForRole(user.role))}
           />
         ) : view === 'owner' && user.role === 'OWNER' ? (
           <OwnerDashboard locations={locations} />
