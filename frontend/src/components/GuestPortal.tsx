@@ -213,10 +213,6 @@ export function GuestPortal() {
                 </span>
                 <span className="text-xl font-bold text-emerald-200">puncte</span>
               </div>
-              <p className="text-xs text-emerald-100/90">
-                Echivalent: <strong>~{Math.floor(summary.spendableBalance / 10)} lei reducere</strong> la
-                cazare sau restaurant.
-              </p>
 
               <div className="rounded-[var(--radius-sm)] bg-white/10 p-2.5 text-xs text-emerald-50 backdrop-blur">
                 <p className="font-semibold text-white">{summary.guest.name}</p>
