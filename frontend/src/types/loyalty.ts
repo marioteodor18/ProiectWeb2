@@ -7,6 +7,7 @@ export interface AuthUser {
   phone: string;
   role: Role;
   qrToken: string;
+  avatarUrl?: string | null;
   locationId: string | null;
   locationName?: string | null;
 }

@@ -194,14 +194,22 @@ export function App() {
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]'
                   }`}
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand)] text-[11px] font-bold text-[var(--color-brand-fg)]">
-                    {user.name
-                      .split(' ')
-                      .map((p) => p[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  </span>
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-brand)] text-[11px] font-bold text-[var(--color-brand-fg)]">
+                      {user.name
+                        .split(' ')
+                        .map((p) => p[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </span>
+                  )}
                   <span className="hidden max-w-[110px] truncate sm:inline">
                     {user.name.split(' ')[0]}
                   </span>

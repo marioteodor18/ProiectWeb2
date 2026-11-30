@@ -87,6 +87,7 @@ authRouter.post('/register', async (req, res, next) => {
         phone: user.phone,
         role: user.role,
         qrToken: user.qrToken,
+        avatarUrl: user.avatarUrl ?? null,
         locationId: user.locationId,
       },
     });
@@ -133,6 +134,7 @@ authRouter.post('/login', async (req, res, next) => {
         phone: user.phone,
         role: user.role,
         qrToken: user.qrToken,
+        avatarUrl: user.avatarUrl ?? null,
         locationId: user.locationId,
         locationName: user.location?.name ?? null,
       },
@@ -180,6 +182,7 @@ authRouter.get('/me', authenticateJWT, async (req, res, next) => {
       phone: user.phone,
       role: user.role,
       qrToken: user.qrToken,
+      avatarUrl: user.avatarUrl ?? null,
       locationId: user.locationId,
       locationName: user.location?.name ?? null,
     });
@@ -192,6 +195,7 @@ const updateAccountSchema = z.object({
   name: z.string().trim().min(2, 'Numele trebuie să conțină minim 2 caractere.').optional(),
   email: z.string().trim().email('Adresă de email invalidă.').toLowerCase().optional(),
   phone: z.string().trim().min(8, 'Numărul de telefon este invalid.').optional(),
+  avatarUrl: z.string().trim().optional().nullable(),
   currentPassword: z.string().min(1).optional(),
   newPassword: z.string().min(4, 'Noua parolă trebuie să aibă minim 4 caractere.').optional(),
 });
@@ -252,6 +256,7 @@ authRouter.put('/profile', authenticateJWT, async (req, res, next) => {
         name: data.name ?? user.name,
         email: data.email ?? user.email,
         phone: data.phone ?? user.phone,
+        avatarUrl: data.avatarUrl !== undefined ? data.avatarUrl || null : user.avatarUrl,
         passwordHash: updatedPasswordHash,
       },
       include: { location: true },
@@ -266,6 +271,7 @@ authRouter.put('/profile', authenticateJWT, async (req, res, next) => {
         phone: updated.phone,
         role: updated.role,
         qrToken: updated.qrToken,
+        avatarUrl: updated.avatarUrl ?? null,
         locationId: updated.locationId,
         locationName: updated.location?.name ?? null,
       },

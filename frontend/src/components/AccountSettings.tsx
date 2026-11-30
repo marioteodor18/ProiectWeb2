@@ -1,6 +1,7 @@
-import { FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useState } from 'react';
 import {
   ArrowLeft,
+  Camera,
   CheckCircle2,
   KeyRound,
   Lock,
@@ -9,6 +10,7 @@ import {
   Phone,
   Save,
   Shield,
+  Trash2,
   User,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
@@ -31,11 +33,36 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone);
   const [email, setEmail] = useState(user.email);
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  function handleAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 320;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        setAvatarUrl(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -49,6 +76,7 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
           name,
           phone,
           email,
+          avatarUrl: avatarUrl || null,
           currentPassword: currentPassword || undefined,
           newPassword: newPassword || undefined,
         }),
@@ -117,6 +145,49 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Poză de profil */}
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/40 p-4">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-[var(--color-brand)] bg-[var(--color-brand)] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
+              ) : (
+                <span>
+                  {name
+                    .split(' ')
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold text-[var(--color-text)]">Fotografie de profil</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-semibold hover:border-[var(--color-brand)] transition">
+                  <Camera className="h-3.5 w-3.5 text-[var(--color-brand)]" />
+                  <span>{avatarUrl ? 'Schimbă poza' : 'Încarcă poză'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                  />
+                </label>
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setAvatarUrl('')}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-danger-text)] hover:border-[var(--color-danger-border)] transition"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Elimină</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">

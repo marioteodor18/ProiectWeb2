@@ -84,6 +84,7 @@ model User {
   consentAccepted      Boolean               @default(false)
   consentAt            DateTime?
   qrToken              String                @unique
+  avatarUrl            String?
   debtPoints           Int                   @default(0)
   locationId           String?
   location             Location?             @relation(fields: [locationId], references: [id])
