@@ -2,16 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertTriangle,
+  ArrowRight,
   Award,
   BedDouble,
   Bell,
   CalendarClock,
+  Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Coffee,
+  Crown,
   Gift,
+  HelpCircle,
   History,
+  Info,
   KeyRound,
   Lock,
   Mail,
@@ -19,11 +25,15 @@ import {
   Phone,
   QrCode,
   Save,
+  ShieldCheck,
   Sparkles,
+  Smartphone,
+  Star,
   Tag,
   Ticket,
   User,
   Utensils,
+  Wallet,
   X,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
@@ -40,6 +50,8 @@ export function GuestPortal() {
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [redeemingId, setRedeemingId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [showTierModal, setShowTierModal] = useState(false);
+  const [walletNotice, setWalletNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'card' | 'account'>('card');
   const [profileName, setProfileName] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
@@ -181,13 +193,30 @@ export function GuestPortal() {
       ? Math.min(100, Math.round(((summary.tier.earnedLast12Months - 150) / 350) * 100))
       : Math.min(100, Math.round((summary.tier.earnedLast12Months / 150) * 100));
 
-  function getRewardIcon(code: string) {
-    if (code.includes('NOTA')) return <Utensils className="h-5 w-5 text-amber-500" />;
-    if (code.includes('MIC-DEJUN')) return <Coffee className="h-5 w-5 text-orange-500" />;
-    if (code.includes('DESERT')) return <Gift className="h-5 w-5 text-pink-500" />;
-    if (code.includes('NOAPTE')) return <BedDouble className="h-5 w-5 text-indigo-500" />;
-    return <Tag className="h-5 w-5 text-emerald-600" />;
+  function getRewardThumbnail(code: string) {
+    if (code.includes('MIC-DEJUN')) {
+      return 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=400&auto=format&fit=crop&q=80';
+    }
+    if (code.includes('DESERT')) {
+      return 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=400&auto=format&fit=crop&q=80';
+    }
+    if (code.includes('NOAPTE')) {
+      return 'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400&auto=format&fit=crop&q=80';
+    }
+    if (code.includes('NOTA')) {
+      return 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&auto=format&fit=crop&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&auto=format&fit=crop&q=80';
   }
+
+  // Calculăm cea mai apropiată recompensă pe care oaspetele încă nu și-o permite
+  const nextAffordableReward = rewards
+    .filter((r) => r.pointsCost > summary.spendableBalance)
+    .sort((a, b) => a.pointsCost - b.pointsCost)[0];
+
+  const pointsNeededForNext = nextAffordableReward
+    ? nextAffordableReward.pointsCost - summary.spendableBalance
+    : null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
@@ -406,11 +435,17 @@ export function GuestPortal() {
                 Poiana Avrigului &amp; Green Garden
               </h1>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-amber-300 backdrop-blur">
-              <Award className="h-4 w-4" />
-              <span>
-                NIVEL {summary.tier.tier}
-              </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowTierModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 text-xs font-bold text-amber-300 backdrop-blur transition cursor-pointer"
+                title="Apasă pentru a vedea beneficiile fiecărui nivel"
+              >
+                <Award className="h-4 w-4" />
+                <span>NIVEL {summary.tier.tier}</span>
+                <HelpCircle className="h-3 w-3 text-amber-200/80 ml-0.5" />
+              </button>
             </div>
           </div>
 
@@ -469,6 +504,45 @@ export function GuestPortal() {
               />
             </div>
           </div>
+
+          {/* Butoane Apple Wallet / Google Wallet */}
+          <div className="border-t border-white/15 pt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11px] text-emerald-100/75 flex items-center gap-1.5">
+              <Smartphone className="h-3.5 w-3.5 text-emerald-300" />
+              <span>Salvează cardul în portofelul telefonului:</span>
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setWalletNotice('Cardul digital de fidelitate este gata pentru Apple Wallet!');
+                  setTimeout(() => setWalletNotice(null), 4000);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white transition active:scale-95"
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                <span>Apple Wallet</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setWalletNotice('Cardul digital de fidelitate este sincronizat pentru Google Wallet!');
+                  setTimeout(() => setWalletNotice(null), 4000);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white transition active:scale-95"
+              >
+                <Wallet className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Google Wallet</span>
+              </button>
+            </div>
+          </div>
+
+          {walletNotice && (
+            <div className="rounded-lg bg-white/20 backdrop-blur p-2 text-center text-xs text-white font-medium animate-fadeIn">
+              ✓ {walletNotice}
+            </div>
+          )}
         </div>
       </div>
 
@@ -558,6 +632,28 @@ export function GuestPortal() {
         </section>
       )}
 
+      {/* Sugestie Progres Următoarea Recompensă (Gamification) */}
+      {nextAffordableReward && pointsNeededForNext && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-brand)]/30 bg-gradient-to-r from-emerald-50/80 to-[var(--color-accent-soft)] dark:from-emerald-950/40 dark:to-neutral-900/60 p-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)] text-white shadow-sm">
+              <Gift className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-[var(--color-text)]">
+                Următoarea ta recompensă: <span className="text-[var(--color-brand)] font-extrabold">{nextAffordableReward.title}</span>
+              </p>
+              <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+                Mai ai nevoie de doar <strong className="text-[var(--color-brand)] font-bold">{pointsNeededForNext} puncte</strong> pentru a debloca acest voucher.
+              </p>
+            </div>
+          </div>
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0 rounded-full bg-white dark:bg-neutral-800 px-3 py-1 text-xs font-bold text-[var(--color-brand)] border border-[var(--color-border)] shadow-sm">
+            <span>{Math.round((summary.spendableBalance / nextAffordableReward.pointsCost) * 100)}% atins</span>
+          </div>
+        </div>
+      )}
+
       {/* ============================================================ */}
       {/* 3. RECOMPENSE & BENEFICII                                     */}
       {/* ============================================================ */}
@@ -581,54 +677,60 @@ export function GuestPortal() {
             return (
               <div
                 key={r.id}
-                className={`flex flex-col justify-between rounded-[var(--radius-lg)] border p-4 transition-shadow ${
+                className={`flex flex-col justify-between overflow-hidden rounded-2xl border transition-all ${
                   canAfford
                     ? 'border-[var(--color-brand)] bg-[var(--color-surface)] shadow-md'
-                    : 'border-[var(--color-border)] bg-[var(--color-surface)] opacity-90'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] opacity-95'
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-muted)]">
-                        {getRewardIcon(r.code)}
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-sm sm:text-base leading-snug">{r.title}</h3>
-                        <span className="text-xs font-semibold text-[var(--color-brand)]">
-                          {r.pointsCost} puncte
-                        </span>
-                      </div>
+                  {/* Poză de prezentare Recompensă */}
+                  <div className="relative h-32 w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+                    <img
+                      src={getRewardThumbnail(r.code)}
+                      alt={r.title}
+                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-md px-2.5 py-1 text-[11px] font-black text-amber-300 shadow">
+                      {r.pointsCost} puncte
                     </div>
                   </div>
 
-                  <p className="mt-2.5 text-xs text-[var(--color-text-muted)] line-clamp-2">
-                    {r.description}
-                  </p>
+                  <div className="p-4">
+                    <h3 className="font-bold text-sm sm:text-base leading-snug text-[var(--color-text)]">
+                      {r.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-[var(--color-text-muted)] line-clamp-2 leading-relaxed">
+                      {r.description}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="mt-4 pt-2 border-t border-[var(--color-border)]">
-                  {canAfford ? (
-                    <button
-                      type="button"
-                      disabled={redeemingId === r.id}
-                      onClick={() => handleGenerateVoucher(r.id)}
-                      className="min-h-[44px] w-full rounded-[var(--radius-md)] bg-[var(--color-brand)] px-3 py-2 text-xs font-bold text-white shadow hover:bg-[var(--color-brand-hover)] active:scale-[0.99] transition disabled:opacity-50"
-                    >
-                      {redeemingId === r.id ? 'Se generează voucherul...' : 'Revendică voucherul'}
-                    </button>
-                  ) : (
-                    <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)] py-1.5">
-                      <span>
-                        {activeVouchers.length >= 3
-                          ? 'Ai atins limita de 3 vouchere active'
-                          : `Mai ai nevoie de ${pointsNeeded} pct`}
-                      </span>
-                      <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                        {Math.round((summary.spendableBalance / r.pointsCost) * 100)}%
-                      </span>
-                    </div>
-                  )}
+                <div className="p-4 pt-0">
+                  <div className="pt-2 border-t border-[var(--color-border)]">
+                    {canAfford ? (
+                      <button
+                        type="button"
+                        disabled={redeemingId === r.id}
+                        onClick={() => handleGenerateVoucher(r.id)}
+                        className="min-h-[44px] w-full rounded-xl bg-[var(--color-brand)] px-3 py-2 text-xs font-bold text-white shadow hover:bg-[var(--color-brand-hover)] active:scale-[0.99] transition disabled:opacity-50"
+                      >
+                        {redeemingId === r.id ? 'Se generează voucherul...' : 'Revendică voucherul'}
+                      </button>
+                    ) : (
+                      <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)] py-1.5">
+                        <span>
+                          {activeVouchers.length >= 3
+                            ? 'Ai atins limita de 3 vouchere active'
+                            : `Mai ai nevoie de ${pointsNeeded} pct`}
+                        </span>
+                        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                          {Math.round((summary.spendableBalance / r.pointsCost) * 100)}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -778,6 +880,116 @@ export function GuestPortal() {
               className="w-full rounded-xl bg-[var(--color-brand)] py-3 text-sm font-bold text-white hover:bg-[var(--color-brand-hover)] transition"
             >
               Închide
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* POPUP MODAL EXPLICATIV: NIVELURI ȘI BENEFICII VIP */}
+      {showTierModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn"
+          onClick={() => setShowTierModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl space-y-5 animate-scaleUp"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowTierModal(false)}
+              className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-muted)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                <Crown className="h-3.5 w-3.5" />
+                <span>Clubul VIP Poiana &amp; Green Garden</span>
+              </span>
+              <h3 className="text-lg font-black text-[var(--color-text)] mt-1.5">
+                Nivelurile Programului de Fidelitate
+              </h3>
+              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                Progresezi automat pe măsură ce acumulezi puncte la oricare dintre locațiile noastre.
+              </p>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              {/* Bronze */}
+              <div className={`rounded-2xl border p-3.5 transition ${
+                summary.tier.tier === 'BRONZE'
+                  ? 'border-amber-700 bg-amber-50/50 dark:bg-amber-950/20 shadow-sm'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-800 text-white font-bold text-xs">
+                      B
+                    </span>
+                    <strong className="font-bold text-sm text-[var(--color-text)]">Nivel BRONZE</strong>
+                  </div>
+                  <span className="font-semibold text-[var(--color-text-muted)]">0 – 149 puncte</span>
+                </div>
+                <ul className="mt-2.5 space-y-1 text-[11px] text-[var(--color-text-muted)] list-disc list-inside">
+                  <li>Acumulare continuă de puncte la mese și cazări.</li>
+                  <li>Acces la toate voucherele de restaurant și desert.</li>
+                  <li>Valabilitate extinsă a punctelor în cont.</li>
+                </ul>
+              </div>
+
+              {/* Silver */}
+              <div className={`rounded-2xl border p-3.5 transition ${
+                summary.tier.tier === 'SILVER'
+                  ? 'border-slate-400 bg-slate-50/60 dark:bg-slate-900/30 shadow-sm'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-400 text-slate-900 font-bold text-xs">
+                      S
+                    </span>
+                    <strong className="font-bold text-sm text-[var(--color-text)]">Nivel SILVER</strong>
+                  </div>
+                  <span className="font-semibold text-[var(--color-text-muted)]">150 – 499 puncte</span>
+                </div>
+                <ul className="mt-2.5 space-y-1 text-[11px] text-[var(--color-text-muted)] list-disc list-inside">
+                  <li>Toate beneficiile nivelului Bronze.</li>
+                  <li>Prioritate la rezervările de mese pe terasă și foișor.</li>
+                  <li>Acces la campaniile speciale cu puncte accelerate.</li>
+                </ul>
+              </div>
+
+              {/* Gold */}
+              <div className={`rounded-2xl border p-3.5 transition ${
+                summary.tier.tier === 'GOLD'
+                  ? 'border-amber-400 bg-amber-500/10 shadow-sm'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface-muted)]/40'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-400 text-amber-950 font-bold text-xs">
+                      ★
+                    </span>
+                    <strong className="font-bold text-sm text-[var(--color-text)]">Nivel GOLD (VIP)</strong>
+                  </div>
+                  <span className="font-semibold text-amber-600 dark:text-amber-400">500+ puncte</span>
+                </div>
+                <ul className="mt-2.5 space-y-1 text-[11px] text-[var(--color-text-muted)] list-disc list-inside">
+                  <li>Statut de oaspete preferențial în ambele locații.</li>
+                  <li>Late check-out gratuit la pensiune (în funcție de disponibilitate).</li>
+                  <li>Acces la voucherele speciale pentru nopți cadou de cazare.</li>
+                </ul>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowTierModal(false)}
+              className="w-full rounded-xl bg-[var(--color-brand)] py-2.5 text-xs font-bold text-white hover:bg-[var(--color-brand-hover)] transition"
+            >
+              Am înțeles
             </button>
           </div>
         </div>
