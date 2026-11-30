@@ -309,7 +309,7 @@ export function OwnerDashboard({ locations }: OwnerDashboardProps) {
             required
             value={campName}
             onChange={(e) => setCampName(e.target.value)}
-            placeholder="Nume campanie (ex. Extrasezon 2x)"
+            placeholder="Denumire campanie"
             className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
           />
           <input

@@ -422,7 +422,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
                     required
                     value={grossAmount}
                     onChange={(e) => setGrossAmount(e.target.value)}
-                    placeholder="ex. 487"
+                    placeholder="0.00"
                     className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
                   />
                 </div>
@@ -475,7 +475,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
                     required
                     value={receiptRef}
                     onChange={(e) => setReceiptRef(e.target.value)}
-                    placeholder="ex. BON-1042 / BF-045"
+                    placeholder="Număr bon sau notă fiscală"
                     className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
@@ -531,7 +531,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
               type="text"
               value={voucherCode}
               onChange={(e) => setVoucherCode(e.target.value)}
-              placeholder="Cod voucher (ex. PW2-ABCD-1234)"
+              placeholder="Cod voucher"
               className="min-h-[44px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm uppercase"
             />
             <button

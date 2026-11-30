@@ -258,7 +258,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
                 minLength={3}
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                placeholder="Motiv obligatoriu (ex. anulare rezervare)"
+                placeholder="Motiv retragere puncte"
                 className="min-h-[40px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3"
               />
             </div>

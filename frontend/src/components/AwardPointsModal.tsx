@@ -419,7 +419,7 @@ export function AwardPointsModal({
                         id="bon-number-input"
                         type="text"
                         inputMode="numeric"
-                        placeholder="doar numărul (ex. 1042)"
+                        placeholder="număr bon fiscal"
                         value={receiptNumber}
                         onChange={(e) => setReceiptNumber(e.target.value)}
                         className="min-h-[40px] w-full px-2.5 text-sm font-bold text-[var(--color-text)] bg-transparent outline-none placeholder:font-normal placeholder:text-[var(--color-text-muted)]/50"
@@ -443,7 +443,7 @@ export function AwardPointsModal({
                         id="nota-number-input"
                         type="text"
                         inputMode="numeric"
-                        placeholder="doar numărul (ex. 45)"
+                        placeholder="număr notă de plată"
                         value={billNumber}
                         onChange={(e) => setBillNumber(e.target.value)}
                         className="min-h-[40px] w-full px-2.5 text-sm font-bold text-[var(--color-text)] bg-transparent outline-none placeholder:font-normal placeholder:text-[var(--color-text-muted)]/50"
