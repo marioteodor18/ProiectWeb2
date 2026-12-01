@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertTriangle,
@@ -9,9 +10,7 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
   Coffee,
   Crown,
   Gift,
@@ -49,13 +48,15 @@ export function GuestPortal() {
   const [error, setError] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [redeemingId, setRedeemingId] = useState<string | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
   const [showTierModal, setShowTierModal] = useState(false);
   const [walletNotice, setWalletNotice] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'RESTAURANT' | 'ACCOMMODATION'>('ALL');
   const [confirmReward, setConfirmReward] = useState<RewardItem | null>(null);
+  const [activeTab, setActiveTab] = useState<'card' | 'vouchers' | 'rewards' | 'history'>('card');
+  const [cardQrExpanded, setCardQrExpanded] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
+  const handledExpiredIdsRef = useRef<Set<string>>(new Set());
 
   const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<{
     code: string;
@@ -99,16 +100,56 @@ export function GuestPortal() {
     const timer = setInterval(() => {
       const current = Date.now();
       setNowMs(current);
-      const hasJustExpired = summary.vouchers.some(
-        (v) => v.status === 'ACTIVE' && new Date(v.expiresAt).getTime() <= current
+
+      const newlyExpired = summary.vouchers.filter(
+        (v) =>
+          v.status === 'ACTIVE' &&
+          new Date(v.expiresAt).getTime() <= current &&
+          !handledExpiredIdsRef.current.has(v.id)
       );
-      if (hasJustExpired) {
-        setSelectedVoucherForModal(null);
+
+      if (newlyExpired.length > 0) {
+        newlyExpired.forEach((v) => handledExpiredIdsRef.current.add(v.id));
+        setSelectedVoucherForModal((prev) =>
+          prev && new Date(prev.expiresAt).getTime() <= current ? null : prev
+        );
         loadData();
       }
     }, 1000);
     return () => clearInterval(timer);
   }, [summary, loadData]);
+
+  // Ascundem automat bannerul de voucher activat după 15 secunde
+  useEffect(() => {
+    if (!actionMsg) return;
+    const timer = window.setTimeout(() => setActionMsg(null), 15000);
+    return () => window.clearTimeout(timer);
+  }, [actionMsg]);
+
+  // Resetăm scroll-ul sus la schimbarea oricărui tab (Card / Vouchere / Recompense / Istoric)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [activeTab]);
+
+  // Blocăm scroll-ul paginii din spate fără a muta body-ul cu position:fixed
+  useEffect(() => {
+    const anyModalOpen = Boolean(
+      cardQrExpanded || selectedVoucherForModal || showTierModal || confirmReward
+    );
+    if (!anyModalOpen) return;
+
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+
+    return () => {
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+      document.body.style.overscrollBehavior = '';
+    };
+  }, [cardQrExpanded, selectedVoucherForModal, showTierModal, confirmReward]);
 
   async function handleGenerateVoucher(rewardId: string) {
     setError(null);
@@ -125,9 +166,10 @@ export function GuestPortal() {
       setNowMs(Date.now());
       setConfirmReward(null);
       setActionMsg(
-        `Voucher activat pentru „${res.voucher.reward.title}”. Îl găsești mai jos în secțiunea Voucherele tale active.`
+        `Voucher activat pentru „${res.voucher.reward.title}”. Îl găsești în secțiunea Vouchere.`
       );
       await loadData();
+      setActiveTab('vouchers');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Eroare la generarea voucherului.');
     } finally {
@@ -285,7 +327,7 @@ export function GuestPortal() {
     : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-3xl space-y-5 px-4 pt-5 pb-24">
       {/* Mesaje de stare / alerte */}
       {summary.spendableBalance < 0 && (
         <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3.5 text-sm text-[var(--color-danger-text)] shadow-sm">
@@ -327,143 +369,361 @@ export function GuestPortal() {
       )}
 
       {/* ============================================================ */}
-      {/* 1. DIGITAL LOYALTY CARD (PIESA CENTRALĂ)                     */}
+      {/* TAB 1: CARDUL MEU (STIL FOREST + GOLD + DIGITAL PASS)        */}
       {/* ============================================================ */}
-      <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-gradient-to-br from-[#1b5e3c] via-[#14482e] to-[#0c2f1e] p-6 text-white shadow-xl">
-        {/* Glow decorativ subtil */}
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-amber-400/10 blur-3xl" />
+      {activeTab === 'card' && (
+        <div key="tab-card" className="animate-tab-enter -mx-4 -mt-5 space-y-5">
+          {/* Top Forest Header cu colțuri rotunjite jos + Hero Card Gold-Shimmer */}
+          <div className="relative overflow-hidden rounded-b-[32px] bg-[#0A1C13] px-4 pt-3 pb-10 text-white shadow-lg">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#1F4B35]/35 blur-2xl" />
+            <div className="pointer-events-none absolute bottom-0 left-6 h-32 w-32 rounded-full bg-amber-500/10 blur-2xl" />
 
-        <div className="relative z-10 space-y-6">
-          {/* Header Card */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-emerald-200 uppercase">
-                Card Digital de Fidelitate
+            <div className="relative z-10 mb-3 px-1">
+              <p className="text-lg font-extrabold tracking-tight text-[#F5C451]">
+                Bine ai revenit
               </p>
-              <h1 className="text-lg font-extrabold sm:text-xl">
-                Poiana Avrigului &amp; Green Garden
-              </h1>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowTierModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-3.5 py-1.5 text-xs font-bold text-amber-300 backdrop-blur transition cursor-pointer"
-              >
-                <Award className="h-4 w-4" />
-                <span>NIVEL {summary.tier.tier} · Vezi beneficii</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Centru: Sold Mare + Cod QR gata de scanat */}
-          <div className="grid items-center gap-6 sm:grid-cols-2">
-            <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
-              <p className="text-xs font-medium text-emerald-100/80">Sold puncte disponibile</p>
-              <span className="mt-1.5 text-6xl font-black leading-none tracking-tight text-white drop-shadow-sm">
-                {summary.spendableBalance}
-              </span>
-              <span className="mt-1.5 text-sm font-bold uppercase tracking-widest text-emerald-200">
-                puncte
-              </span>
             </div>
 
-            {/* Codul QR luminos mărit gata de scanare */}
-            <div className="flex flex-col items-center justify-center">
-              <div
-                ref={qrWrapperRef}
-                className="rounded-2xl bg-white p-4 shadow-2xl ring-4 ring-white/20"
-              >
-                <QRCodeSVG value={summary.guest.qrToken} size={196} level="M" />
+            <div className="relative z-10 rounded-3xl border border-[#F5C451]/30 bg-gradient-to-br from-[#163827] via-[#102A1D] to-[#0A1C13] p-5 shadow-xl">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5C451]/40 bg-[#F5C451]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE08D]">
+                  <Crown className="h-3.5 w-3.5 text-[#F5C451]" />
+                  <span>NIVEL {summary.tier.tier}</span>
+                </span>
               </div>
-              <p className="mt-2.5 text-center text-xs font-medium text-emerald-100/90">
-                Arată acest QR la casă sau recepție
-              </p>
-              <p className="mt-0.5 font-mono text-[11px] text-emerald-300/80">
-                {summary.guest.qrToken}
-              </p>
-            </div>
-          </div>
 
-          {/* Bară de progres nivel */}
-          <div className="space-y-1.5 border-t border-white/15 pt-4 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-emerald-100">
-              <span>
-                Puncte acumulate în ultimele 12 luni:{' '}
-                <strong>{summary.tier.earnedLast12Months} puncte</strong>
-              </span>
-              {summary.tier.nextTier ? (
-                <span>
-                  Încă <strong>{summary.tier.pointsToNext} puncte</strong> până la{' '}
-                  <strong className="text-amber-300">{summary.tier.nextTier}</strong>
-                </span>
+              <div className="mb-4">
+                <p className="mb-0.5 text-xs font-medium text-emerald-200/75">
+                  Soldul tău de puncte
+                </p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-extrabold tracking-tight text-white">
+                    {summary.spendableBalance}
+                  </span>
+                  <span className="text-sm font-semibold text-[#F5C451]">puncte</span>
+                </div>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="mb-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-emerald-100/90">
+                    {summary.tier.nextTier
+                      ? `${summary.tier.pointsToNext} puncte până la ${summary.tier.nextTier}`
+                      : `Nivel Gold activ · ${summary.tier.earnedLast12Months} pct (12 luni)`}
+                  </span>
+                  <span className="font-bold text-[#F5C451]">{progressPercent}%</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/10 bg-[#0A1C13]/90 p-0.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#D9A12B] via-[#F5C451] to-[#FDE08D] transition-all duration-500"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Alertă puncte care expiră în curând (în interiorul cardului) */}
+              {summary.expiringSoonLots.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('rewards')}
+                  className="mb-3 flex w-full items-center justify-between gap-2.5 rounded-2xl border border-[#F5C451]/55 bg-[#F5C451]/15 px-3.5 py-2.5 text-left text-[#FDE08D] transition hover:bg-[#F5C451]/25 active:scale-[0.99] cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <CalendarClock className="h-4 w-4 shrink-0 text-[#F5C451]" />
+                    <p className="text-[11px] font-semibold leading-snug">
+                      <strong className="text-[#F5C451]">
+                        {summary.expiringSoonLots.reduce((s, l) => s + l.remainingPoints, 0)} puncte
+                      </strong>{' '}
+                      expiră pe{' '}
+                      {new Date(summary.expiringSoonLots[0].expiresAt).toLocaleDateString('ro-RO')}.
+                      Folosește-le din timp!
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#F5C451]" />
+                </button>
+              )}
+
+              {/* Banner rapid auriu */}
+              {activeVouchers.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('vouchers')}
+                  className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#D9A12B] to-[#F5C451] px-3.5 py-2.5 text-[#0A1C13] shadow-md transition hover:brightness-105 active:scale-[0.99] cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 text-left">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#0A1C13]/15">
+                      <Ticket className="h-4 w-4 text-[#0A1C13]" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold leading-tight">
+                        Ai {activeVouchers.length}{' '}
+                        {activeVouchers.length === 1 ? 'voucher activ!' : 'vouchere active!'}
+                      </p>
+                      <p className="text-[10px] font-semibold text-[#102A1D]/80">
+                        Apasă să îl prezinți la recepție sau restaurant
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#0A1C13]" />
+                </button>
               ) : (
-                <span className="font-semibold text-amber-300">
-                  ★ Nivel Gold activ · Păstrează minim 500 puncte în 12 luni
-                </span>
+                rewards.some((r) => summary.spendableBalance >= r.pointsCost) && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('rewards')}
+                    className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#D9A12B] to-[#F5C451] px-3.5 py-2.5 text-[#0A1C13] shadow-md transition hover:brightness-105 active:scale-[0.99] cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 text-left">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#0A1C13]/15">
+                        <Star className="h-4 w-4 fill-[#0A1C13] text-[#0A1C13]" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-extrabold leading-tight">
+                          Poți revendica o recompensă!
+                        </p>
+                        <p className="text-[10px] font-semibold text-[#102A1D]/80">
+                          Apasă să alegi din catalogul de oferte
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#0A1C13]" />
+                  </button>
+                )
               )}
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-black/30">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-200 transition-all duration-500"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
           </div>
 
-          {/* Butoane Apple Wallet / Google Wallet */}
-          <div className="border-t border-white/15 pt-4 space-y-2.5">
-            <p className="text-[11px] text-emerald-100/75 flex items-center justify-center sm:justify-start gap-1.5">
-              <Smartphone className="h-3.5 w-3.5 text-emerald-300" />
-              <span>Salvează cardul offline pe telefon:</span>
-            </p>
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <button
-                type="button"
-                onClick={() => handleSaveWalletCard('Apple Wallet')}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b271c]/85 hover:bg-[#0b271c] border border-white/30 px-3 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition active:scale-95"
-              >
-                <svg viewBox="0 0 28 22" className="h-5 w-6 shrink-0" aria-hidden="true">
-                  <rect x="1" y="1" width="26" height="20" rx="4" fill="#2C2C2E" stroke="#555" strokeWidth="1" />
-                  <rect x="3" y="3.5" width="22" height="5" rx="1.5" fill="#32ADE6" />
-                  <rect x="3" y="6.5" width="22" height="5" rx="1.5" fill="#FFCC00" />
-                  <rect x="3" y="9.5" width="22" height="5" rx="1.5" fill="#34C759" />
-                  <rect x="3" y="12.5" width="22" height="5" rx="1.5" fill="#FF3B30" />
-                  <path d="M1 12h8.2a5 5 0 0 0 9.6 0H27v5a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-5z" fill="#1C1C1E" />
-                </svg>
-                <span>Apple Wallet</span>
-              </button>
+          {/* Card Digital suprapus (-mt-7) curat ca în mockup (alb pe light, contrast clar pe dark) */}
+          <div className="relative z-20 -mt-7 px-4 space-y-5">
+            <div className="rounded-3xl border border-[#E5DFD5]/90 dark:border-emerald-500/20 bg-white dark:bg-[#13261c] p-5 text-center shadow-md space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-[#102A1D]/5 dark:bg-white/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#1F4B35] dark:text-emerald-200">
+                  Card Digital
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCardQrExpanded(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#163827] dark:text-[#F5C451] hover:opacity-80 transition cursor-pointer"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>Mărește</span>
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => handleSaveWalletCard('Google Wallet')}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b271c]/85 hover:bg-[#0b271c] border border-white/30 px-3 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition active:scale-95"
-              >
-                <svg viewBox="0 0 28 22" className="h-5 w-6 shrink-0" aria-hidden="true">
-                  <rect x="2" y="2" width="24" height="10" rx="3" fill="#4285F4" />
-                  <rect x="2" y="5" width="24" height="10" rx="3" fill="#34A853" />
-                  <rect x="2" y="8" width="24" height="10" rx="3" fill="#FBBC04" />
-                  <path d="M2 11h7.5a4.5 4.5 0 0 0 9 0H26v6a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-6z" fill="#EA4335" />
-                </svg>
-                <span>Google Wallet</span>
-              </button>
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0A1C13] dark:text-white">
+                  Cardul tău digital
+                </h2>
+                <p className="text-xs text-stone-500 dark:text-emerald-200/70">
+                  Prezintă codul la recepție sau la masă
+                </p>
+              </div>
+
+              <div className="flex justify-center pt-1">
+                <div
+                  ref={qrWrapperRef}
+                  onClick={() => setCardQrExpanded(true)}
+                  className="cursor-pointer rounded-2xl border-2 border-dashed border-[#163827]/20 dark:border-[#F5C451]/40 hover:border-[#D9A12B] bg-[#FAF8F5] dark:bg-white p-3.5 shadow-inner transition active:scale-95"
+                >
+                  <QRCodeSVG value={summary.guest.qrToken} size={172} level="M" />
+                </div>
+              </div>
+
+              <div className="inline-flex items-center rounded-full border border-[#E5DFD5] dark:border-white/10 bg-[#F3EFEA] dark:bg-[#0A1C13]/70 px-3.5 py-1.5">
+                <span className="font-mono text-xs font-bold tracking-wider text-[#102A1D] dark:text-emerald-100">
+                  {summary.guest.qrToken}
+                </span>
+              </div>
             </div>
+
+            {/* Niveluri de Fidelitate (3-column strip ca în mockup) */}
+            <section>
+              <div className="mb-2.5 px-0.5">
+                <h3 className="text-base font-extrabold text-[#0A1C13] dark:text-white">
+                  Niveluri de Fidelitate
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                {/* Bronze */}
+                <button
+                  type="button"
+                  onClick={() => setShowTierModal(true)}
+                  className={`flex flex-col overflow-hidden rounded-2xl border shadow-sm transition active:scale-95 ${
+                    summary.tier.tier === 'BRONZE'
+                      ? 'border-2 border-[#D9A12B] shadow-md'
+                      : 'border-stone-200/90 dark:border-white/10'
+                  } bg-white dark:bg-[#13261c]`}
+                >
+                  <div className="w-full flex-1 bg-gradient-to-b from-amber-700/20 to-amber-800/35 px-2 py-3 text-center">
+                    <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 dark:bg-black/25 shadow-sm">
+                      <Award className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                    </div>
+                    <p className="text-xs font-extrabold text-[#0A1C13] dark:text-white leading-tight">
+                      Bronze
+                    </p>
+                    <p className="text-[10px] font-semibold text-stone-600 dark:text-emerald-200/75">
+                      0+ pct
+                    </p>
+                  </div>
+                  <div className="w-full py-2 px-1.5 text-center">
+                    <span className="inline-block rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {summary.tier.tier === 'BRONZE' ? 'Activ' : 'Deblocat'}
+                    </span>
+                  </div>
+                </button>
+
+                {/* Silver */}
+                <button
+                  type="button"
+                  onClick={() => setShowTierModal(true)}
+                  className={`flex flex-col overflow-hidden rounded-2xl border shadow-sm transition active:scale-95 ${
+                    summary.tier.tier === 'SILVER'
+                      ? 'border-2 border-[#D9A12B] shadow-md'
+                      : 'border-stone-200/90 dark:border-white/10'
+                  } bg-white dark:bg-[#13261c]`}
+                >
+                  <div className="w-full flex-1 bg-gradient-to-b from-slate-200 to-slate-300/80 dark:from-slate-700/70 dark:to-slate-800/80 px-2 py-3 text-center">
+                    <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 dark:bg-black/25 shadow-sm">
+                      <Star className="h-4 w-4 fill-slate-400 text-slate-500 dark:text-slate-200" />
+                    </div>
+                    <p className="text-xs font-extrabold text-slate-800 dark:text-white leading-tight">
+                      Silver
+                    </p>
+                    <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                      500+ pct
+                    </p>
+                  </div>
+                  <div className="w-full py-2 px-1.5 text-center">
+                    <span className="inline-block rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {summary.tier.tier === 'SILVER'
+                        ? 'Activ'
+                        : summary.tier.tier === 'GOLD'
+                        ? 'Deblocat'
+                        : '500 pct'}
+                    </span>
+                  </div>
+                </button>
+
+                {/* Gold */}
+                <button
+                  type="button"
+                  onClick={() => setShowTierModal(true)}
+                  className={`flex flex-col overflow-hidden rounded-2xl border shadow-sm transition active:scale-95 ${
+                    summary.tier.tier === 'GOLD'
+                      ? 'border-2 border-[#F5C451] shadow-md'
+                      : 'border-stone-200/90 dark:border-white/10'
+                  } bg-white dark:bg-[#13261c]`}
+                >
+                  <div className="w-full flex-1 bg-gradient-to-b from-[#FDE08D] via-[#F5C451] to-[#D9A12B] px-2 py-3 text-center">
+                    <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#0A1C13]/15 shadow-sm">
+                      <Crown className="h-4 w-4 text-[#0A1C13]" />
+                    </div>
+                    <p className="text-xs font-extrabold text-[#0A1C13] leading-tight">Gold</p>
+                    <p className="text-[10px] font-bold text-[#102A1D]">1.500+ pct</p>
+                  </div>
+                  <div className="w-full py-2 px-1.5 text-center">
+                    <span className="text-[10px] font-extrabold text-[#B5811B] dark:text-[#F5C451]">
+                      {summary.tier.tier === 'GOLD'
+                        ? 'Nivel curent'
+                        : summary.tier.nextTier === 'GOLD'
+                        ? `Încă ${summary.tier.pointsToNext}`
+                        : '1.500 pct'}
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </section>
+
+            {/* Quick-action grid (Beneficiile tale) */}
+            <section>
+              <h3 className="mb-2.5 px-0.5 text-base font-extrabold text-[#0A1C13] dark:text-white">
+                Beneficiile tale
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('rewards')}
+                  className="group rounded-2xl border border-[#1F4B35]/60 bg-[#102A1D] hover:bg-[#163827] p-4 text-left text-white shadow-md transition active:scale-[0.98]"
+                >
+                  <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C451]/30 bg-[#F5C451]/15">
+                    <Gift className="h-5 w-5 text-[#F5C451]" />
+                  </div>
+                  <p className="text-sm font-bold text-white">Recompense</p>
+                  <p className="mt-0.5 text-[11px] text-emerald-200/75">Descoperă cadourile</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowTierModal(true)}
+                  className="group rounded-2xl border border-[#1F4B35]/60 bg-[#102A1D] hover:bg-[#163827] p-4 text-left text-white shadow-md transition active:scale-[0.98]"
+                >
+                  <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-[#F5C451]/30 bg-[#F5C451]/15">
+                    <Crown className="h-5 w-5 text-[#F5C451]" />
+                  </div>
+                  <p className="text-sm font-bold text-white">Beneficii {summary.tier.tier}</p>
+                  <p className="mt-0.5 text-[11px] text-emerald-200/75">
+                    Avantajele nivelului tău
+                  </p>
+                </button>
+              </div>
+            </section>
+
+            {/* Activitate recentă (preview ca în mockup) */}
+            {summary.ledger.length > 0 && (
+              <section className="pb-2">
+                <div className="mb-2.5 flex items-center justify-between px-0.5">
+                  <h3 className="text-base font-extrabold text-[#0A1C13] dark:text-white">
+                    Activitate recentă
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('history')}
+                    className="inline-flex items-center gap-0.5 text-xs font-bold text-[#1F4B35] dark:text-[#F5C451] hover:opacity-80 transition cursor-pointer"
+                  >
+                    <span>Vezi tot</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {summary.ledger.slice(0, 3).map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5DFD5]/80 dark:border-white/10 bg-white dark:bg-[#13261c] px-4 py-3 shadow-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-[#0A1C13] dark:text-white">
+                          {item.note}
+                        </p>
+                        <p className="text-[11px] text-stone-500 dark:text-emerald-200/70">
+                          {new Date(item.createdAt).toLocaleDateString('ro-RO')}
+                          {item.location ? ` · ${item.location.name}` : ''}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${
+                          item.pointsDelta >= 0
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                        }`}
+                      >
+                        {item.pointsDelta >= 0 ? `+${item.pointsDelta}` : item.pointsDelta} pct
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
-
-          {walletNotice && (
-            <div className="rounded-lg bg-white/20 backdrop-blur p-2 text-center text-xs text-white font-medium animate-fadeIn">
-              ✓ {walletNotice}
-            </div>
-          )}
         </div>
-      </div>
+      )}
 
       {/* ============================================================ */}
-      {/* 2. VOUCHERE ACTIVE (Dacă are cel puțin un voucher activ)      */}
+      {/* TAB 2: VOUCHERE ACTIVE                                       */}
       {/* ============================================================ */}
-      {activeVouchers.length > 0 && (
-        <section className="space-y-3">
+      {activeTab === 'vouchers' && (activeVouchers.length > 0 ? (
+        <section key="tab-vouchers" className="animate-tab-enter space-y-3">
           <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold sm:text-lg">
               <Ticket className="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
@@ -551,8 +811,31 @@ export function GuestPortal() {
             ))}
           </div>
         </section>
-      )}
+      ) : (
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center space-y-3 shadow-sm">
+          <Ticket className="mx-auto h-10 w-10 text-[var(--color-text-muted)] opacity-60" />
+          <div>
+            <h3 className="text-base font-bold">Nu ai vouchere active momentan</h3>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              Poți revendica un voucher din catalogul de recompense folosind punctele tale.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('rewards')}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[var(--color-brand)] px-4 py-2 text-xs font-bold text-[var(--color-brand-fg)] hover:bg-[var(--color-brand-hover)] transition"
+          >
+            <Gift className="h-4 w-4" />
+            <span>Vezi recompensele disponibile</span>
+          </button>
+        </div>
+      ))}
 
+      {/* ============================================================ */}
+      {/* TAB 3: RECOMPENSE & BENEFICII                                */}
+      {/* ============================================================ */}
+      {activeTab === 'rewards' && (
+      <div key="tab-rewards" className="animate-tab-enter space-y-4">
       {/* Sugestie Progres Următoarea Recompensă (Gamification) */}
       {nextAffordableReward && pointsNeededForNext && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-brand)]/30 bg-gradient-to-r from-emerald-50/80 to-[var(--color-accent-soft)] dark:from-emerald-950/40 dark:to-neutral-900/60 p-4 shadow-sm">
@@ -725,29 +1008,26 @@ export function GuestPortal() {
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* 4. DETALII SECUNDARE: ISTORIC TRANZACȚII                     */}
-      {/* ============================================================ */}
-      <div className="space-y-3 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-4">
-          <button
-            type="button"
-            onClick={() => setShowHistory(!showHistory)}
-            className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-brand)] transition"
-          >
-            <History className="h-4 w-4" />
-            <span>{showHistory ? 'Ascunde istoricul tranzacțiilor' : 'Istoric tranzacții'}</span>
-            {showHistory ? <ChevronUp className="h-3.5 w-3.5 ml-1" /> : <ChevronDown className="h-3.5 w-3.5 ml-1" />}
-          </button>
-        </div>
+      </div>
+      )}
 
-        {/* Istoric derulabil */}
-        {showHistory && (
-          <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-            <h3 className="text-sm font-bold">Istoricul tranzacțiilor tale</h3>
-            <div className="divide-y divide-[var(--color-border)] max-h-72 overflow-y-auto">
+      {/* ============================================================ */}
+      {/* TAB 4: ISTORIC TRANZACȚII                                    */}
+      {/* ============================================================ */}
+      {activeTab === 'history' && (
+        <div key="tab-history" className="animate-tab-enter space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
+          <div className="flex items-center gap-2">
+            <History className="h-5 w-5 text-[var(--color-brand)]" />
+            <h2 className="text-base font-bold">Istoricul tranzacțiilor tale</h2>
+          </div>
+          {summary.ledger.length === 0 ? (
+            <p className="text-xs text-[var(--color-text-muted)] py-4 text-center">
+              Nu există tranzacții înregistrate încă.
+            </p>
+          ) : (
+            <div className="divide-y divide-[var(--color-border)]">
               {summary.ledger.map((item) => (
-                <div key={item.id} className="flex items-center justify-between gap-3 py-2 text-xs">
+                <div key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
                   <div>
                     <p className="font-medium">{item.note}</p>
                     <p className="text-[11px] text-[var(--color-text-muted)]">
@@ -755,7 +1035,7 @@ export function GuestPortal() {
                       {item.location ? ` · ${item.location.name}` : ''}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <p
                       className={`font-bold ${
                         item.pointsDelta >= 0
@@ -772,14 +1052,135 @@ export function GuestPortal() {
                 </div>
               ))}
             </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* BOTTOM NAVIGATION BAR FIX PE MOBIL (FOREST + GOLD ACTIVE)    */}
+      {/* ============================================================ */}
+      <nav
+        aria-label="Navigare card fidelitate"
+        className="fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-[#0A1C13]/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.22)]"
+      >
+        <div className="mx-auto grid max-w-3xl grid-cols-4 gap-1 px-3 py-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('card');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] transition ${
+              activeTab === 'card'
+                ? 'bg-white/10 font-bold text-[#F5C451]'
+                : 'font-semibold text-emerald-200/65 hover:text-white'
+            }`}
+          >
+            <QrCode className="h-5 w-5" />
+            <span>Card</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('vouchers');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] transition ${
+              activeTab === 'vouchers'
+                ? 'bg-white/10 font-bold text-[#F5C451]'
+                : 'font-semibold text-emerald-200/65 hover:text-white'
+            }`}
+          >
+            <div className="relative">
+              <Ticket className="h-5 w-5" />
+              {activeVouchers.length > 0 && (
+                <span className="absolute -right-2.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D9A12B] px-1 text-[9px] font-black text-[#0A1C13]">
+                  {activeVouchers.length}
+                </span>
+              )}
+            </div>
+            <span>Vouchere</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('rewards');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] transition ${
+              activeTab === 'rewards'
+                ? 'bg-white/10 font-bold text-[#F5C451]'
+                : 'font-semibold text-emerald-200/65 hover:text-white'
+            }`}
+          >
+            <Gift className="h-5 w-5" />
+            <span>Recompense</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('history');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] transition ${
+              activeTab === 'history'
+                ? 'bg-white/10 font-bold text-[#F5C451]'
+                : 'font-semibold text-emerald-200/65 hover:text-white'
+            }`}
+          >
+            <History className="h-5 w-5" />
+            <span>Istoric</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* POPUP MODAL QR CARD DIGITAL MĂRIT HD */}
+      {cardQrExpanded && createPortal(
+        <div
+          className="fixed inset-0 z-50 flex h-[100dvh] w-screen items-center justify-center bg-black/85 backdrop-blur-sm p-4 overscroll-none"
+          onClick={() => setCardQrExpanded(false)}
+        >
+          <div
+            className="relative w-full max-w-sm rounded-3xl bg-white p-6 text-center text-neutral-900 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setCardQrExpanded(false)}
+              aria-label="Închide fereastra"
+              className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                Poiana Avrigului &amp; Green Garden
+              </p>
+              <h3 className="text-lg font-extrabold text-neutral-900">Card Digital</h3>
+            </div>
+            <div className="mx-auto inline-block rounded-2xl border-2 border-neutral-200 bg-white p-4">
+              <QRCodeSVG value={summary.guest.qrToken} size={240} level="M" />
+            </div>
+            <p className="font-mono text-sm font-bold text-neutral-600">{summary.guest.qrToken}</p>
+            <button
+              type="button"
+              onClick={() => setCardQrExpanded(false)}
+              className="w-full min-h-[44px] rounded-xl bg-emerald-700 font-bold text-sm text-white hover:bg-emerald-800 transition"
+            >
+              Închide
+            </button>
           </div>
-        )}
-      </div>
+        </div>,
+        document.body
+      )}
 
       {/* POPUP MODAL QR VOUCHER MĂRIT HD */}
-      {selectedVoucherForModal && (
+      {selectedVoucherForModal && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-screen items-center justify-center bg-black/80 backdrop-blur-sm p-4 overscroll-none"
           onClick={() => setSelectedVoucherForModal(null)}
         >
           <div
@@ -844,13 +1245,14 @@ export function GuestPortal() {
               Închide
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* POPUP MODAL EXPLICATIV: NIVELURI ȘI BENEFICII VIP */}
-      {showTierModal && (
+      {showTierModal && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fadeIn"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-screen items-center justify-center bg-black/80 backdrop-blur-sm p-4 overscroll-none"
           onClick={() => setShowTierModal(false)}
         >
           <div
@@ -954,13 +1356,14 @@ export function GuestPortal() {
               Am înțeles
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* POPUP MODAL CONFIRMARE REVENDICARE VOUCHER */}
-      {confirmReward && (
+      {confirmReward && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-screen items-center justify-center bg-black/75 backdrop-blur-sm p-4 overscroll-none"
           onClick={() => setConfirmReward(null)}
         >
           <div
@@ -1012,7 +1415,8 @@ export function GuestPortal() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

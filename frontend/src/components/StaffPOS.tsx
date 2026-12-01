@@ -93,6 +93,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
   }, [user.role, selectedLocationId]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     if (tab === 'activity') {
       loadActivity();
     }

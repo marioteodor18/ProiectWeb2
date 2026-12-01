@@ -101,16 +101,38 @@ export function App() {
       }
     }
 
+    function handleFocusOut(e: FocusEvent) {
+      const target = e.target as HTMLElement | null;
+      if (!target?.matches('input, textarea, select')) return;
+      window.setTimeout(() => {
+        const active = document.activeElement as HTMLElement | null;
+        if (active?.matches('input, textarea, select')) return;
+        const maxScrollY = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        if (window.scrollY > maxScrollY || window.scrollX !== 0) {
+          window.scrollTo({
+            top: Math.min(window.scrollY, maxScrollY),
+            left: 0,
+            behavior: 'smooth',
+          });
+        }
+      }, 100);
+    }
+
     document.addEventListener('click', handleInteractionClick, true);
+    document.addEventListener('focusout', handleFocusOut, true);
     return () => {
       document.removeEventListener('click', handleInteractionClick, true);
+      document.removeEventListener('focusout', handleFocusOut, true);
     };
   }, []);
 
   useEffect(() => {
-    if (window.scrollX !== 0) {
-      window.scrollTo(0, window.scrollY);
-    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     const vv = window.visualViewport;
     if (vv && vv.scale > 1.01) {
       const viewport = document.querySelector('meta[name="viewport"]');
@@ -184,9 +206,25 @@ export function App() {
     setUser(null);
   }
 
+  const isGuestPortalView = Boolean((user && user.role === 'GUEST' && view === 'guest') || (!checkingSession && !user));
+
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-      <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
+    <div
+      className={`min-h-[100dvh] flex flex-col ${
+        !user
+          ? 'bg-[#FBF8F3] text-stone-800 dark:bg-[#0F2A1E] dark:text-[#ecf3ee]'
+          : isGuestPortalView
+          ? 'bg-[#FAF8F5] text-stone-800 dark:bg-[#07100b] dark:text-[#ecf3ee]'
+          : 'bg-[var(--color-bg)] text-[var(--color-text)]'
+      }`}
+    >
+      <header
+        className={`sticky top-0 z-20 backdrop-blur ${
+          isGuestPortalView
+            ? 'border-b border-white/10 bg-[#0A1C13] text-white'
+            : 'border-b border-[var(--color-border)] bg-[var(--color-surface)]/95'
+        }`}
+      >
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
             <Trees className="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
@@ -257,7 +295,11 @@ export function App() {
               type="button"
               aria-label={dark ? 'Activează tema luminoasă' : 'Activează tema întunecată'}
               onClick={() => setDark((d) => !d)}
-              className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand)]"
+              className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border transition ${
+                isGuestPortalView
+                  ? 'border-white/20 bg-white/10 text-white hover:border-[#F5C451]'
+                  : 'border-[var(--color-border)] hover:border-[var(--color-brand)]'
+              }`}
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -271,7 +313,11 @@ export function App() {
                   aria-label="Meniu cont"
                   onClick={() => setProfileMenuOpen((o) => !o)}
                   className={`flex min-h-[40px] items-center gap-2 rounded-full border pl-1.5 pr-2.5 text-xs font-semibold transition ${
-                    view === 'account' || profileMenuOpen
+                    isGuestPortalView
+                      ? view === 'account' || profileMenuOpen
+                        ? 'border-[#F5C451] bg-white/15 text-[#F5C451]'
+                        : 'border-white/20 bg-white/10 text-white hover:border-[#F5C451]'
+                      : view === 'account' || profileMenuOpen
                       ? 'border-[var(--color-brand)] bg-[var(--color-accent-soft)] text-[var(--color-brand)]'
                       : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-brand)]'
                   }`}
@@ -383,7 +429,7 @@ export function App() {
         )}
       </header>
 
-      <main>
+      <main key={view} className="animate-tab-enter flex-1 flex flex-col">
         {checkingSession ? (
           <div className="mx-auto max-w-md p-8 text-center text-sm text-[var(--color-text-muted)]">
             Se încarcă sesiunea...

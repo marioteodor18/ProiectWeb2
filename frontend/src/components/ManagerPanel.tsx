@@ -69,6 +69,10 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
   const [rewardImageUrl, setRewardImageUrl] = useState('');
   const [activeSection, setActiveSection] = useState<'approvals' | 'transactions' | 'team' | 'offers'>('approvals');
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeSection]);
+
   // Cancellation modal state
   const [cancelTx, setCancelTx] = useState<ManagedTx | null>(null);
   const [refundAmount, setRefundAmount] = useState('');
@@ -311,7 +315,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
 
       {/* 1. Pending > 1000 lei approvals */}
       {activeSection === 'approvals' && (
-      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
+      <section key="mgr-approvals" className="animate-tab-enter rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
           <ShieldCheck className="h-5 w-5 text-[var(--color-brand)]" />
           <span>Aprobări necesare (sume &gt; 1.000 lei) ({pending.length})</span>
@@ -362,7 +366,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
 
       {/* 2. Cancellations / Partial Refunds */}
       {activeSection === 'transactions' && (
-      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
+      <section key="mgr-transactions" className="animate-tab-enter rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
           <RotateCcw className="h-5 w-5 text-[var(--color-brand)]" />
           <span>Tranzacții recente · Anulare / Rambursare (max. 30 zile, cu motiv scris)</span>
@@ -453,7 +457,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
 
       {/* 3. Team Management */}
       {activeSection === 'team' && (
-      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
+      <section key="mgr-team" className="animate-tab-enter rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
             <UserPlus className="h-5 w-5 text-[var(--color-brand)]" />
@@ -600,7 +604,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
 
       {/* 4. Catalog oferte & recompense */}
       {activeSection === 'offers' && (
-      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
+      <section key="mgr-offers" className="animate-tab-enter rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
             <Gift className="h-5 w-5 text-[var(--color-brand)]" />

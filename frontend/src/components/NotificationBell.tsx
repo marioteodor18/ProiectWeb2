@@ -80,11 +80,19 @@ export function NotificationBell({ onRefreshNeeded, onNotificationClick }: Notif
             loadNotifications();
           }
         }}
-        className="relative flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] hover:border-[var(--color-brand)] transition"
+        className={`relative flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border transition ${
+          unreadCount > 0
+            ? 'border-[#F5C451] bg-[#F5C451]/15 shadow-[0_0_14px_rgba(245,196,81,0.45)]'
+            : 'border-[var(--color-border)] hover:border-[var(--color-brand)]'
+        }`}
       >
-        <Bell className="h-4 w-4 text-[var(--color-text)]" />
+        <Bell
+          className={`h-4 w-4 ${
+            unreadCount > 0 ? 'text-[#F5C451] animate-bell-ring' : 'text-current'
+          }`}
+        />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow-sm animate-pulse">
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F5C451] px-1 text-[10px] font-black text-[#0A1C13] shadow-md animate-pulse">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
