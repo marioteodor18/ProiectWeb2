@@ -318,7 +318,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
             <div className="mb-2.5 flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#EAB308]">
                 <Camera className="h-3.5 w-3.5" />
-                <span>1. Identifică oaspetele</span>
+                <span>Identifică oaspetele</span>
               </span>
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
                 Scanner QR
