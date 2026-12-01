@@ -79,3 +79,11 @@
 * **Ce am cerut (pe scurt):** Curățarea ecranului `AuthScreen.tsx` de butoanele de „Acces rapid conturi demo” pentru un aspect 100% de producție.
 * **Ce am primit:** Ștergerea completă a definiției `DEMO_ACCOUNTS`, a funcției `fillDemo` și a markup-ului asociat.
 * **Ce am făcut cu ea:** Am verificat că build-ul Vite trece curat (`npm run build`), am reconstruit containerul Docker frontend (`docker compose up -d --build frontend`) și am documentat credențialele de test în `SUBMISSION.md` și `README.md` pentru evaluatori.
+
+---
+
+## 2026-12-01 · Redesign mobil Portal Oaspete, Autentificare și Management + fix-uri iOS Safari
+* **Unealta:** Antigravity (comanda: prompt liber).
+* **Ce am cerut (pe scurt):** Refacerea interfeței de Oaspete (`GuestPortal.tsx`) cu navigare fixă jos (`Card / Vouchere / Recompense / Istoric`), refacerea ecranului de autentificare (`AuthScreen.tsx`) în stil *Poiana Avrigului & Green Garden*, filtre individuale în `Management`, notificări interactive și eliminarea bugurilor de scroll/zoom pe mobil.
+* **Ce am primit:** Prima variantă avea ferestrele popup randate în interiorul containerului animat cu `transform` (decalând poziția `fixed` la scroll) și Light Mode suprascris pe telefoanele cu tema OS dark.
+* **Ce am făcut cu ea:** Am mutat toate popup-urile prin `createPortal(..., document.body)`, am adăugat `@custom-variant dark` în `index.css`, am blocat scroll-ul de fundal și zoom-ul automat la tastare (`16px` pe mobil + reset `focusout`), am adăugat animații fluide `animate-tab-enter`, clopoțel animat auriu (`animate-bell-ring`) și auto-închidere la 15s pentru bannerul de voucher activat.

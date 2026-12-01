@@ -94,3 +94,13 @@
 - **Evidence:** `backend/src/modules/loyalty/scheduler.ts`, `backend/src/server.ts`, commit 9cb8003
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-009 · Mobile-first Guest bottom navigation, Management filter tabs, and Portal modals
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** `GuestPortal` uses a fixed 4-tab bottom navigation bar (`Card`, `Vouchere`, `Recompense`, `Istoric`) with a forest/gold hero card, overlapping Digital Pass QR card, `createPortal(..., document.body)` for all modals, and 15-second auto-dismiss on activation banners; `ManagerPanel` is renamed `Management` and split into 4 filter tabs; `AuthScreen` uses the forest/gold hero card layout with *„Programul nostru”* branding; mobile inputs enforce `16px` font-size and `focusout`/tab-switch scroll resets.
+- **Why:** Eliminates long mobile scrolling, fixes iOS Safari input auto-zoom, prevents CSS `transform` animations from offsetting `position: fixed` modals, and keeps Light/Dark mode consistent via `@custom-variant dark`.
+- **Rejected:** Single long-scrolling guest/management pages and inline `position: fixed` modals inside animated containers.
+- **Evidence:** `frontend/src/components/GuestPortal.tsx`, `frontend/src/components/AuthScreen.tsx`, `frontend/src/components/ManagerPanel.tsx`, `frontend/src/components/NotificationBell.tsx`, `frontend/src/App.tsx`, `frontend/src/index.css`, commits `1ef6765`, `ae0fd86`, `188ee61`, `14b4ff0`, `956c8d2`
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
