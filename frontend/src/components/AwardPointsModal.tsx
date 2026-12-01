@@ -440,7 +440,7 @@ export function AwardPointsModal({
                         placeholder="număr bon fiscal"
                         value={receiptNumber}
                         onChange={(e) => setReceiptNumber(e.target.value)}
-                        className="min-h-[40px] w-full px-2.5 text-sm font-bold text-[var(--color-text)] bg-transparent outline-none placeholder:font-normal placeholder:text-[var(--color-text-muted)]/50"
+                        className="min-h-[40px] w-full px-2.5 text-base sm:text-sm font-bold text-[var(--color-text)] bg-transparent outline-none placeholder:font-normal placeholder:text-[var(--color-text-muted)]/50"
                       />
                     </div>
                   </div>
@@ -464,7 +464,7 @@ export function AwardPointsModal({
                         placeholder="număr notă de plată"
                         value={billNumber}
                         onChange={(e) => setBillNumber(e.target.value)}
-                        className="min-h-[40px] w-full px-2.5 text-sm font-bold text-[var(--color-text)] bg-transparent outline-none placeholder:font-normal placeholder:text-[var(--color-text-muted)]/50"
+                        className="min-h-[40px] w-full px-2.5 text-base sm:text-sm font-bold text-[var(--color-text)] bg-transparent outline-none placeholder:font-normal placeholder:text-[var(--color-text-muted)]/50"
                       />
                     </div>
                   </div>
