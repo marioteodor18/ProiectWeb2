@@ -69,6 +69,64 @@ export function App() {
     localStorage.setItem('pw2_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
+  // Reset accidental mobile pinch-zoom and horizontal offset when tapping buttons/tabs
+  useEffect(() => {
+    function resetMobileZoom() {
+      if (window.scrollX !== 0) {
+        window.scrollTo(0, window.scrollY);
+      }
+      document.documentElement.scrollLeft = 0;
+      document.body.scrollLeft = 0;
+
+      const vv = window.visualViewport;
+      if (vv && vv.scale > 1.01) {
+        const viewport = document.querySelector('meta[name="viewport"]');
+        if (viewport) {
+          viewport.setAttribute(
+            'content',
+            'width=device-width, initial-scale=1.0, maximum-scale=1.0'
+          );
+          window.setTimeout(() => {
+            viewport.setAttribute('content', 'width=device-width, initial-scale=1.0');
+            window.scrollTo(0, window.scrollY);
+          }, 60);
+        }
+      }
+    }
+
+    function handleInteractionClick(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, a, [role="tab"]')) {
+        resetMobileZoom();
+      }
+    }
+
+    document.addEventListener('click', handleInteractionClick, true);
+    return () => {
+      document.removeEventListener('click', handleInteractionClick, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (window.scrollX !== 0) {
+      window.scrollTo(0, window.scrollY);
+    }
+    const vv = window.visualViewport;
+    if (vv && vv.scale > 1.01) {
+      const viewport = document.querySelector('meta[name="viewport"]');
+      if (viewport) {
+        viewport.setAttribute(
+          'content',
+          'width=device-width, initial-scale=1.0, maximum-scale=1.0'
+        );
+        window.setTimeout(() => {
+          viewport.setAttribute('content', 'width=device-width, initial-scale=1.0');
+          window.scrollTo(0, window.scrollY);
+        }, 60);
+      }
+    }
+  }, [view]);
+
   useEffect(() => {
     async function init() {
       try {
