@@ -8,7 +8,7 @@ import { OwnerDashboard } from './components/OwnerDashboard';
 import { StaffPOS } from './components/StaffPOS';
 import { FullScreenQrScannerModal } from './components/FullScreenQrScannerModal';
 import { AwardPointsModal, ScannedGuest } from './components/AwardPointsModal';
-import { NotificationBell } from './components/NotificationBell';
+import { NotificationBell, NotificationItem } from './components/NotificationBell';
 import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
 import { AuthUser, LocationItem } from './types/loyalty';
 
@@ -97,6 +97,30 @@ export function App() {
     init();
   }, []);
 
+  function handleNotificationClick(notification: NotificationItem) {
+    if (!user) return;
+    if (notification.type === 'APPROVAL_NEEDED') {
+      if (user.role === 'MANAGER' || user.role === 'OWNER') {
+        setView('manager');
+      }
+    } else if (notification.type === 'FRAUD_ALERT') {
+      if (user.role === 'OWNER') {
+        setView('owner');
+      } else if (user.role === 'MANAGER') {
+        setView('manager');
+      }
+    } else if (user.role === 'GUEST') {
+      setView('guest');
+    } else if (user.role === 'STAFF') {
+      setView('staff');
+    } else if (user.role === 'MANAGER') {
+      setView('manager');
+    } else if (user.role === 'OWNER') {
+      setView('owner');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function handleLogout() {
     setStoredToken(null);
     setUser(null);
@@ -180,7 +204,7 @@ export function App() {
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {user && <NotificationBell />}
+            {user && <NotificationBell onNotificationClick={handleNotificationClick} />}
 
             {user && (
               <div className="relative" ref={profileMenuRef}>
@@ -259,15 +283,15 @@ export function App() {
 
         {/* Mobile role switcher for staff/manager/owner */}
         {user && user.role !== 'GUEST' && (
-          <div className="flex gap-1 overflow-x-auto border-t border-[var(--color-border)] px-4 py-1.5 sm:hidden">
+          <div className="flex gap-2 border-t border-[var(--color-border)] px-4 py-2 sm:hidden">
             {user.role === 'OWNER' && (
               <button
                 type="button"
                 onClick={() => setView('owner')}
-                className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+                className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
                   view === 'owner'
-                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                    : 'bg-[var(--color-surface-muted)]'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+                    : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
                 }`}
               >
                 Dashboard
@@ -277,10 +301,10 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setView('manager')}
-                className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+                className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
                   view === 'manager'
-                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                    : 'bg-[var(--color-surface-muted)]'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+                    : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
                 }`}
               >
                 Manager
@@ -289,10 +313,10 @@ export function App() {
             <button
               type="button"
               onClick={() => setView('staff')}
-              className={`shrink-0 rounded px-2.5 py-1 text-xs font-medium ${
+              className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
                 view === 'staff'
-                  ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                  : 'bg-[var(--color-surface-muted)]'
+                  ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+                  : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
               }`}
             >
               Casă / Scanare
@@ -330,8 +354,8 @@ export function App() {
         )}
       </main>
 
-      {/* Floating Fast Scan Button for Staff/Manager/Owner */}
-      {user && user.role !== 'GUEST' && (
+      {/* Floating Fast Scan Button for Manager/Owner outside StaffPOS */}
+      {user && user.role !== 'GUEST' && view !== 'staff' && (
         <button
           type="button"
           onClick={() => setGlobalScannerOpen(true)}

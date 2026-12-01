@@ -13,9 +13,10 @@ export interface NotificationItem {
 
 interface NotificationBellProps {
   onRefreshNeeded?: () => void;
+  onNotificationClick?: (notification: NotificationItem) => void;
 }
 
-export function NotificationBell({ onRefreshNeeded }: NotificationBellProps) {
+export function NotificationBell({ onRefreshNeeded, onNotificationClick }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -125,9 +126,16 @@ export function NotificationBell({ onRefreshNeeded }: NotificationBellProps) {
               </div>
             ) : (
               notifications.map((n) => (
-                <div
+                <button
                   key={n.id}
-                  className={`p-3.5 transition text-xs ${
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    if (onNotificationClick) {
+                      onNotificationClick(n);
+                    }
+                  }}
+                  className={`w-full text-left p-3.5 transition text-xs hover:bg-[var(--color-surface-muted)]/70 cursor-pointer ${
                     n.readAt
                       ? 'bg-[var(--color-surface)] opacity-85'
                       : 'bg-emerald-50/50 dark:bg-emerald-950/20 font-medium'
@@ -149,7 +157,10 @@ export function NotificationBell({ onRefreshNeeded }: NotificationBellProps) {
                   <p className="mt-1 text-xs text-[var(--color-text-muted)] leading-relaxed">
                     {n.body}
                   </p>
-                </div>
+                  <span className="mt-1.5 inline-block text-[11px] font-semibold text-[var(--color-brand)]">
+                    Deschide →
+                  </span>
+                </button>
               ))
             )}
           </div>
