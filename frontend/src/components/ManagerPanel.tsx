@@ -67,6 +67,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
   const [rewardCost, setRewardCost] = useState('250');
   const [rewardDiscount, setRewardDiscount] = useState('');
   const [rewardImageUrl, setRewardImageUrl] = useState('');
+  const [activeSection, setActiveSection] = useState<'approvals' | 'transactions' | 'team' | 'offers'>('approvals');
 
   // Cancellation modal state
   const [cancelTx, setCancelTx] = useState<ManagedTx | null>(null);
@@ -239,7 +240,64 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5">
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-5">
+      {/* Category filter tabs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setActiveSection('approvals')}
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition ${
+            activeSection === 'approvals'
+              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          <span>Aprobări</span>
+          {pending.length > 0 && (
+            <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {pending.length}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('transactions')}
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition ${
+            activeSection === 'transactions'
+              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+          }`}
+        >
+          <RotateCcw className="h-4 w-4 shrink-0" />
+          <span>Tranzacții recente</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('team')}
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition ${
+            activeSection === 'team'
+              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+          }`}
+        >
+          <UserPlus className="h-4 w-4 shrink-0" />
+          <span>Conturi echipă</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('offers')}
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition ${
+            activeSection === 'offers'
+              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+          }`}
+        >
+          <Gift className="h-4 w-4 shrink-0" />
+          <span>Adaugă oferte</span>
+        </button>
+      </div>
+
       {error && (
         <div className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3 text-sm text-[var(--color-danger-text)]">
           {error}
@@ -252,6 +310,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
       )}
 
       {/* 1. Pending > 1000 lei approvals */}
+      {activeSection === 'approvals' && (
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
           <ShieldCheck className="h-5 w-5 text-[var(--color-brand)]" />
@@ -299,8 +358,10 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
           </div>
         )}
       </section>
+      )}
 
       {/* 2. Cancellations / Partial Refunds */}
+      {activeSection === 'transactions' && (
       <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
           <RotateCcw className="h-5 w-5 text-[var(--color-brand)]" />
@@ -388,8 +449,10 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
           })}
         </div>
       </section>
+      )}
 
       {/* 3. Team Management */}
+      {activeSection === 'team' && (
       <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
@@ -533,8 +596,10 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
           ))}
         </div>
       </section>
+      )}
 
       {/* 4. Catalog oferte & recompense */}
+      {activeSection === 'offers' && (
       <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm space-y-4">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-text)]">
@@ -695,6 +760,7 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }

@@ -163,7 +163,7 @@ export function App() {
                         : 'hover:bg-[var(--color-surface-muted)]'
                     }`}
                   >
-                    Manager
+                    Management
                   </button>
                 )}
                 {user.role !== 'GUEST' && (
@@ -307,7 +307,7 @@ export function App() {
                     : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
                 }`}
               >
-                Manager
+                Management
               </button>
             )}
             <button
