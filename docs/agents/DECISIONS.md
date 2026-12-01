@@ -15,6 +15,7 @@
 - D-006 · Single-modal staff POS award flow with mandatory receipt or bill number
 - D-007 · Strict role separation in navigation and universal account profile with avatar
 - D-008 · Scheduled background job for FIFO lot and 10-minute voucher expirations
+- D-009 · Mobile-first Guest bottom navigation, Management filter tabs, and Portal modals
 
 ---
 
