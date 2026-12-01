@@ -207,12 +207,20 @@ export function App() {
   }
 
   const isGuestPortalView = Boolean((user && user.role === 'GUEST' && view === 'guest') || (!checkingSession && !user));
+  const isManagerForestView = Boolean(
+    user &&
+      ((user.role === 'MANAGER' || user.role === 'OWNER') && view === 'manager' ||
+        (user.role !== 'GUEST' && view === 'staff'))
+  );
+  const isDarkHeaderView = isGuestPortalView || isManagerForestView;
 
   return (
     <div
       className={`min-h-[100dvh] flex flex-col ${
         !user
           ? 'bg-[#FBF8F3] text-stone-800 dark:bg-[#0F2A1E] dark:text-[#ecf3ee]'
+          : isManagerForestView
+          ? 'bg-[#F5F6F2] text-stone-800 dark:bg-[#07100b] dark:text-[#ecf3ee]'
           : isGuestPortalView
           ? 'bg-[#FAF8F5] text-stone-800 dark:bg-[#07100b] dark:text-[#ecf3ee]'
           : 'bg-[var(--color-bg)] text-[var(--color-text)]'
@@ -220,8 +228,8 @@ export function App() {
     >
       <header
         className={`sticky top-0 z-20 backdrop-blur ${
-          isGuestPortalView
-            ? 'border-b border-white/10 bg-[#0A1C13] text-white'
+          isDarkHeaderView
+            ? `border-b border-white/10 ${isManagerForestView ? 'bg-[#0D291A]' : 'bg-[#0A1C13]'} text-white`
             : 'border-b border-[var(--color-border)] bg-[var(--color-surface)]/95'
         }`}
       >
@@ -296,7 +304,7 @@ export function App() {
               aria-label={dark ? 'Activează tema luminoasă' : 'Activează tema întunecată'}
               onClick={() => setDark((d) => !d)}
               className={`flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] border transition ${
-                isGuestPortalView
+                isDarkHeaderView
                   ? 'border-white/20 bg-white/10 text-white hover:border-[#F5C451]'
                   : 'border-[var(--color-border)] hover:border-[var(--color-brand)]'
               }`}
@@ -313,7 +321,7 @@ export function App() {
                   aria-label="Meniu cont"
                   onClick={() => setProfileMenuOpen((o) => !o)}
                   className={`flex min-h-[40px] items-center gap-2 rounded-full border pl-1.5 pr-2.5 text-xs font-semibold transition ${
-                    isGuestPortalView
+                    isDarkHeaderView
                       ? view === 'account' || profileMenuOpen
                         ? 'border-[#F5C451] bg-white/15 text-[#F5C451]'
                         : 'border-white/20 bg-white/10 text-white hover:border-[#F5C451]'
@@ -387,14 +395,20 @@ export function App() {
 
         {/* Mobile role switcher for staff/manager/owner */}
         {user && user.role !== 'GUEST' && (
-          <div className="flex gap-2 border-t border-[var(--color-border)] px-4 py-2 sm:hidden">
+          <div
+            className={`flex gap-2 border-t px-4 py-2 sm:hidden ${
+              isDarkHeaderView ? 'border-white/10' : 'border-[var(--color-border)]'
+            }`}
+          >
             {user.role === 'OWNER' && (
               <button
                 type="button"
                 onClick={() => setView('owner')}
-                className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                className={`min-h-[44px] flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition ${
                   view === 'owner'
-                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+                    ? 'bg-[#D4AF37] text-[#091A11] shadow-sm'
+                    : isDarkHeaderView
+                    ? 'bg-white/10 text-emerald-100 hover:bg-white/15'
                     : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
                 }`}
               >
@@ -405,9 +419,11 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setView('manager')}
-                className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                className={`min-h-[44px] flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition ${
                   view === 'manager'
-                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+                    ? 'bg-[#D4AF37] text-[#091A11] shadow-sm'
+                    : isDarkHeaderView
+                    ? 'bg-white/10 text-emerald-100 hover:bg-white/15'
                     : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
                 }`}
               >
@@ -417,9 +433,11 @@ export function App() {
             <button
               type="button"
               onClick={() => setView('staff')}
-              className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+              className={`min-h-[44px] flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition ${
                 view === 'staff'
-                  ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)] shadow-sm'
+                  ? 'bg-[#D4AF37] text-[#091A11] shadow-sm'
+                  : isDarkHeaderView
+                  ? 'bg-white/10 text-emerald-100 hover:bg-white/15'
                   : 'bg-[var(--color-surface-muted)] text-[var(--color-text)]'
               }`}
             >

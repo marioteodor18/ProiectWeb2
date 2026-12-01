@@ -2,7 +2,6 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Coins, Phone, QrCode, Search, Sparkles, TicketCheck } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { AuthUser, LocationItem } from '../types/loyalty';
-import { QrScannerBox } from './QrScannerBox';
 import { FullScreenQrScannerModal } from './FullScreenQrScannerModal';
 import { AwardPointsModal } from './AwardPointsModal';
 
@@ -74,6 +73,7 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
 
   // Voucher redemption state
   const [voucherCode, setVoucherCode] = useState('');
+  const [voucherScannerOpen, setVoucherScannerOpen] = useState(false);
   const [voucherResult, setVoucherResult] = useState<string | null>(null);
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [redeemingVoucher, setRedeemingVoucher] = useState(false);
@@ -215,80 +215,94 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
   const previewPoints = Math.floor(eligiblePreview / 10);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-5">
-      {/* Location banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
-        <div>
-          <p className="text-xs text-[var(--color-text-muted)]">Punct de încasare activ</p>
-          <p className="font-bold">
-            {user.locationName ??
-              locations.find((l) => l.id === selectedLocationId)?.name ??
-              'Locație neasignată'}
-          </p>
-        </div>
+    <div className="mx-auto w-full max-w-3xl pb-10">
+      {/* TOP FOREST POS HEADER */}
+      <div className="relative overflow-hidden rounded-b-[28px] bg-[#0D291A] px-4 pt-3 pb-5 text-white shadow-lg">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#D4AF37]/15 blur-2xl" />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="mb-1 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-[#FDE08D]">
+                <QrCode className="h-3 w-3 text-[#EAB308]" />
+                CASĂ &amp; SCANARE
+              </span>
+              <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-300/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Tură Activă
+              </span>
+            </div>
+            <p className="text-xs text-emerald-200/75">Punct de încasare activ</p>
+            <p className="text-base font-extrabold tracking-tight text-white">
+              {user.locationName ??
+                locations.find((l) => l.id === selectedLocationId)?.name ??
+                'Locație neasignată'}
+            </p>
+          </div>
 
-        {user.role === 'OWNER' && (
-          <select
-            aria-label="Selectează locația"
-            value={selectedLocationId}
-            onChange={(e) => setSelectedLocationId(e.target.value)}
-            className="min-h-[44px] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
-          >
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name}
-              </option>
-            ))}
-          </select>
-        )}
+          {user.role === 'OWNER' && (
+            <select
+              aria-label="Selectează locația"
+              value={selectedLocationId}
+              onChange={(e) => setSelectedLocationId(e.target.value)}
+              className="min-h-[42px] rounded-xl border border-white/15 bg-[#091A11] px-3 text-xs font-semibold text-white focus:border-[#D4AF37] focus:outline-none"
+            >
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
+      <div className="space-y-4 px-4 pt-4">
       {/* Tabs */}
-      <div className="grid grid-cols-3 gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5">
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#DDE0D5] dark:border-white/10 bg-white dark:bg-[#13261c] p-1.5 shadow-sm">
         <button
           type="button"
           onClick={() => setTab('earn')}
-          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 text-xs font-medium sm:text-sm ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-bold sm:text-sm transition ${
             tab === 'earn'
-              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+              ? 'bg-[#0D291A] text-[#FDE08D] border border-[#D4AF37]/50 shadow-sm'
+              : 'text-stone-600 dark:text-emerald-200/75 hover:bg-[#F5F6F2] dark:hover:bg-white/5'
           }`}
         >
-          <Coins className="h-4 w-4" />
+          <Coins className="h-4 w-4 shrink-0" />
           <span>Acordă puncte</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('voucher')}
-          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 text-xs font-medium sm:text-sm ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-bold sm:text-sm transition ${
             tab === 'voucher'
-              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+              ? 'bg-[#0D291A] text-[#FDE08D] border border-[#D4AF37]/50 shadow-sm'
+              : 'text-stone-600 dark:text-emerald-200/75 hover:bg-[#F5F6F2] dark:hover:bg-white/5'
           }`}
         >
-          <TicketCheck className="h-4 w-4" />
+          <TicketCheck className="h-4 w-4 shrink-0" />
           <span>Validează voucher</span>
         </button>
         <button
           type="button"
           onClick={() => setTab('activity')}
-          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-sm)] px-3 text-xs font-medium sm:text-sm ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-bold sm:text-sm transition ${
             tab === 'activity'
-              ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)]'
+              ? 'bg-[#0D291A] text-[#FDE08D] border border-[#D4AF37]/50 shadow-sm'
+              : 'text-stone-600 dark:text-emerald-200/75 hover:bg-[#F5F6F2] dark:hover:bg-white/5'
           }`}
         >
-          <QrCode className="h-4 w-4" />
-          <span>Activitate locație</span>
+          <QrCode className="h-4 w-4 shrink-0" />
+          <span>Activitate</span>
         </button>
       </div>
 
       {/* TAB 1: Award points */}
       {tab === 'earn' && (
-        <div className="space-y-4">
+        <div key="pos-earn" className="animate-tab-enter space-y-4">
           {purchaseResult && (
-            <div className="flex items-start justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3 text-sm font-medium text-[var(--color-success-text)]">
-              <span>{purchaseResult}</span>
+            <div className="flex items-start justify-between gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-50 dark:bg-emerald-950/60 px-4 py-3 text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+              <span>✓ {purchaseResult}</span>
               <button
                 type="button"
                 onClick={() => setPurchaseResult(null)}
@@ -299,57 +313,97 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
             </div>
           )}
 
-          <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
-            <h2 className="mb-3 text-base font-bold">1. Identifică oaspetele</h2>
+          {/* Scanner Card Client în stil Forest + Laser Gold */}
+          <div className="relative overflow-hidden rounded-3xl border border-[#143B26] bg-[#091A11] p-4 text-white shadow-xl">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#EAB308]">
+                <Camera className="h-3.5 w-3.5" />
+                <span>1. Identifică oaspetele</span>
+              </span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                Scanner QR
+              </span>
+            </div>
 
-            {/* Fast Fullscreen Scanner Button */}
+            {/* Laser QR Frame */}
             <button
               type="button"
               onClick={() => {
                 setPurchaseResult(null);
                 setFullScannerOpen(true);
               }}
-              className="flex min-h-[58px] w-full items-center justify-center gap-3 rounded-xl bg-emerald-700 px-6 py-3.5 text-base font-black text-white shadow-lg transition-all hover:bg-emerald-800 active:scale-[0.98] ring-4 ring-emerald-500/20"
+              className="group relative flex h-40 w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-stone-900 via-[#091A11] to-stone-900 transition hover:border-[#EAB308]/50 active:scale-[0.99]"
             >
-              <Camera className="h-6 w-6 text-emerald-200" />
-              <span>Scanează Card QR</span>
-            </button>
-
-            {/* Caută după telefon */}
-            <button
-              type="button"
-              onClick={() => {
-                phoneInputRef.current?.focus();
-              }}
-              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border-2 border-[var(--color-brand)] bg-[var(--color-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--color-brand)] hover:opacity-90"
-            >
-              <Phone className="h-4 w-4" />
-              <span>Caută după telefon</span>
-            </button>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                runGuestLookup(lookupQuery);
-              }}
-              className="mt-3 flex gap-2"
-            >
-              <input
-                ref={phoneInputRef}
-                type="text"
-                value={lookupQuery}
-                onChange={(e) => setLookupQuery(e.target.value)}
-                placeholder="Număr de telefon, nume sau cod PW2-G-..."
-                className="min-h-[44px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-[var(--color-brand)] focus:outline-none"
+              <div
+                className="pointer-events-none absolute inset-0 opacity-15"
+                style={{
+                  backgroundImage: 'radial-gradient(#D4AF37 1px, transparent 1px)',
+                  backgroundSize: '16px 16px',
+                }}
               />
+              <div className="relative h-24 w-24">
+                <div className="absolute left-0 top-0 h-5 w-5 rounded-tl-lg border-l-4 border-t-4 border-[#EAB308]" />
+                <div className="absolute right-0 top-0 h-5 w-5 rounded-tr-lg border-r-4 border-t-4 border-[#EAB308]" />
+                <div className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-lg border-b-4 border-l-4 border-[#EAB308]" />
+                <div className="absolute bottom-0 right-0 h-5 w-5 rounded-br-lg border-b-4 border-r-4 border-[#EAB308]" />
+                <div className="flex h-full w-full items-center justify-center opacity-35 group-hover:opacity-55 transition">
+                  <QrCode className="h-14 w-14 text-[#FDE08D]" />
+                </div>
+                <div className="scanner-laser absolute left-1 right-1 h-0.5 bg-gradient-to-r from-transparent via-[#EAB308] to-transparent shadow-[0_0_12px_#EAB308]" />
+              </div>
+              <p className="mt-2 text-[11px] font-medium text-emerald-100/80">
+                Apasă aici pentru a deschide camera QR
+              </p>
+            </button>
+
+            <div className="mt-3 space-y-2.5">
               <button
-                type="submit"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-brand)] px-4 text-sm font-medium text-[var(--color-brand-fg)] hover:bg-[var(--color-brand-hover)]"
+                type="button"
+                onClick={() => {
+                  setPurchaseResult(null);
+                  setFullScannerOpen(true);
+                }}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#EAB308] px-5 py-3 text-sm font-extrabold text-[#091A11] shadow-lg transition hover:brightness-105 active:scale-[0.98]"
               >
-                <Search className="h-4 w-4" />
-                <span>Caută</span>
+                <Camera className="h-5 w-5" />
+                <span>Scanează Card QR</span>
               </button>
-            </form>
+
+              <button
+                type="button"
+                onClick={() => {
+                  phoneInputRef.current?.focus();
+                }}
+                className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold text-[#FDE08D] hover:bg-white/15 transition"
+              >
+                <Phone className="h-4 w-4" />
+                <span>Caută după telefon / nume / cod</span>
+              </button>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  runGuestLookup(lookupQuery);
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  ref={phoneInputRef}
+                  type="text"
+                  value={lookupQuery}
+                  onChange={(e) => setLookupQuery(e.target.value)}
+                  placeholder="Telefon, nume sau PW2-G-..."
+                  className="min-h-[44px] flex-1 rounded-xl border border-white/15 bg-[#0D291A] px-3 text-sm text-white placeholder:text-emerald-200/45 focus:border-[#EAB308] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#143B26] hover:bg-[#1C5135] border border-white/15 px-4 text-xs font-extrabold text-[#FDE08D] transition"
+                >
+                  <Search className="h-4 w-4" />
+                  <span>Caută</span>
+                </button>
+              </form>
+            </div>
 
             {lookupError && (
               <p className="mt-2 text-xs text-[var(--color-danger-text)]">{lookupError}</p>
@@ -421,54 +475,95 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
 
       {/* TAB 2: Voucher Redemption */}
       {tab === 'voucher' && (
-        <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
-          <h2 className="text-base font-bold">Validare voucher oaspete</h2>
-
-          <QrScannerBox
-            label="Scanează codul QR de pe voucher"
-            onScan={(code) => {
-              setVoucherCode(code);
-              handleVoucherRedeem(code);
-            }}
-          />
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleVoucherRedeem();
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              value={voucherCode}
-              onChange={(e) => setVoucherCode(e.target.value)}
-              placeholder="Cod voucher"
-              className="min-h-[44px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm uppercase"
-            />
-            <button
-              type="submit"
-              disabled={redeemingVoucher || !voucherCode.trim()}
-              className="min-h-[44px] rounded-[var(--radius-sm)] bg-[var(--color-brand)] px-4 text-sm font-semibold text-[var(--color-brand-fg)] hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
-            >
-              {redeemingVoucher ? 'Se verifică...' : 'Validează'}
-            </button>
-          </form>
-
+        <div key="pos-voucher" className="animate-tab-enter space-y-4">
           {voucherError && (
             <div
               role="alert"
-              className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3 text-sm font-medium text-[var(--color-danger-text)]"
+              className="rounded-2xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/50 p-3 text-xs font-semibold text-red-800 dark:text-red-200"
             >
               {voucherError}
             </div>
           )}
 
           {voucherResult && (
-            <div className="rounded-[var(--radius-sm)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] p-3 text-sm font-medium text-[var(--color-success-text)]">
-              {voucherResult}
+            <div className="rounded-2xl border border-emerald-400/50 bg-emerald-50 dark:bg-emerald-950/60 p-3 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+              ✓ {voucherResult}
             </div>
           )}
+
+          {/* Scanner Voucher QR în stil Forest + Laser Gold */}
+          <div className="relative overflow-hidden rounded-3xl border border-[#143B26] bg-[#091A11] p-4 text-white shadow-xl">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#EAB308]">
+                <TicketCheck className="h-3.5 w-3.5" />
+                <span>Validare voucher oaspete</span>
+              </span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                Scanner QR
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setVoucherScannerOpen(true)}
+              className="group relative flex h-40 w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-stone-900 via-[#091A11] to-stone-900 transition hover:border-[#EAB308]/50 active:scale-[0.99]"
+            >
+              <div
+                className="pointer-events-none absolute inset-0 opacity-15"
+                style={{
+                  backgroundImage: 'radial-gradient(#D4AF37 1px, transparent 1px)',
+                  backgroundSize: '16px 16px',
+                }}
+              />
+              <div className="relative h-24 w-24">
+                <div className="absolute left-0 top-0 h-5 w-5 rounded-tl-lg border-l-4 border-t-4 border-[#EAB308]" />
+                <div className="absolute right-0 top-0 h-5 w-5 rounded-tr-lg border-r-4 border-t-4 border-[#EAB308]" />
+                <div className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-lg border-b-4 border-l-4 border-[#EAB308]" />
+                <div className="absolute bottom-0 right-0 h-5 w-5 rounded-br-lg border-b-4 border-r-4 border-[#EAB308]" />
+                <div className="flex h-full w-full items-center justify-center opacity-35 group-hover:opacity-55 transition">
+                  <QrCode className="h-14 w-14 text-[#FDE08D]" />
+                </div>
+                <div className="scanner-laser absolute left-1 right-1 h-0.5 bg-gradient-to-r from-transparent via-[#EAB308] to-transparent shadow-[0_0_12px_#EAB308]" />
+              </div>
+              <p className="mt-2 text-[11px] font-medium text-emerald-100/80">
+                Apasă aici pentru a scana QR-ul voucherului
+              </p>
+            </button>
+
+            <div className="mt-3 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setVoucherScannerOpen(true)}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#EAB308] px-5 py-3 text-sm font-extrabold text-[#091A11] shadow-lg transition hover:brightness-105 active:scale-[0.98]"
+              >
+                <Camera className="h-5 w-5" />
+                <span>Scanează Voucher QR</span>
+              </button>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleVoucherRedeem();
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={voucherCode}
+                  onChange={(e) => setVoucherCode(e.target.value)}
+                  placeholder="Cod voucher manual (ex: PW2-...)"
+                  className="min-h-[44px] flex-1 rounded-xl border border-white/15 bg-[#0D291A] px-3 text-sm uppercase text-white placeholder:text-emerald-200/45 focus:border-[#EAB308] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={redeemingVoucher || !voucherCode.trim()}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#143B26] hover:bg-[#1C5135] border border-white/15 px-4 text-xs font-extrabold text-[#FDE08D] transition disabled:opacity-50"
+                >
+                  <span>{redeemingVoucher ? 'Se verifică...' : 'Validează'}</span>
+                </button>
+              </form>
+            </div>
+          </div>
         </div>
       )}
 
@@ -534,12 +629,24 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
           )}
         </div>
       )}
+      </div>
 
       {/* MODAL SCANNER FULLSCREEN CU X */}
       <FullScreenQrScannerModal
         isOpen={fullScannerOpen}
         onClose={() => setFullScannerOpen(false)}
         onScan={handleFastScan}
+      />
+
+      {/* MODAL SCANNER VOUCHER FULLSCREEN CU X */}
+      <FullScreenQrScannerModal
+        isOpen={voucherScannerOpen}
+        onClose={() => setVoucherScannerOpen(false)}
+        onScan={(code) => {
+          setVoucherScannerOpen(false);
+          setVoucherCode(code);
+          handleVoucherRedeem(code);
+        }}
       />
 
       {/* MODAL ACORDARE PUNCTE INSTANT (CU SELECTOR POIANA AVRIGULUI / GREEN GARDEN) */}

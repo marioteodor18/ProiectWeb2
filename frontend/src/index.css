@@ -148,6 +148,21 @@ input[type="number"] {
   animation: slowZoom 22s ease-in-out infinite;
 }
 
+@keyframes scanLaser {
+  0%, 100% {
+    top: 12%;
+    opacity: 0.4;
+  }
+  50% {
+    top: 86%;
+    opacity: 1;
+  }
+}
+
+.scanner-laser {
+  animation: scanLaser 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.01ms !important;
