@@ -38,7 +38,13 @@ interface AwardPointsModalProps {
   lockedLocationId?: string | null;
   onClose: () => void;
   onScanAnother: () => void;
-  onSuccessRefresh?: () => void;
+  onSuccessRefresh?: (result?: {
+    pointsAwarded: number;
+    newBalance: number;
+    requiresApproval: boolean;
+    receiptRef: string;
+    locationName: string;
+  }) => void;
 }
 
 export function AwardPointsModal({
@@ -148,17 +154,16 @@ export function AwardPointsModal({
         }),
       });
 
-      setSuccessData({
-        pointsAwarded: res.transaction.pointsCalculated,
-        newBalance: res.guestBalance,
-        requiresApproval: res.requiresManagerApproval,
-        receiptRef: docSummary,
-        locationName: currentLoc?.name || 'Locație',
-      });
-
       if (onSuccessRefresh) {
-        onSuccessRefresh();
+        onSuccessRefresh({
+          pointsAwarded: res.transaction.pointsCalculated,
+          newBalance: res.guestBalance,
+          requiresApproval: res.requiresManagerApproval,
+          receiptRef: docSummary,
+          locationName: currentLoc?.name || 'Locație',
+        });
       }
+      onClose();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Eroare la acordarea punctelor.');
     } finally {

@@ -285,13 +285,29 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
       {/* TAB 1: Award points */}
       {tab === 'earn' && (
         <div className="space-y-4">
+          {purchaseResult && (
+            <div className="flex items-start justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3 text-sm font-medium text-[var(--color-success-text)]">
+              <span>{purchaseResult}</span>
+              <button
+                type="button"
+                onClick={() => setPurchaseResult(null)}
+                className="shrink-0 text-xs underline opacity-80 hover:opacity-100"
+              >
+                Închide
+              </button>
+            </div>
+          )}
+
           <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
             <h2 className="mb-3 text-base font-bold">1. Identifică oaspetele</h2>
 
             {/* Fast Fullscreen Scanner Button */}
             <button
               type="button"
-              onClick={() => setFullScannerOpen(true)}
+              onClick={() => {
+                setPurchaseResult(null);
+                setFullScannerOpen(true);
+              }}
               className="flex min-h-[58px] w-full items-center justify-center gap-3 rounded-xl bg-emerald-700 px-6 py-3.5 text-base font-black text-white shadow-lg transition-all hover:bg-emerald-800 active:scale-[0.98] ring-4 ring-emerald-500/20"
             >
               <Camera className="h-6 w-6 text-emerald-200" />
@@ -541,9 +557,17 @@ export function StaffPOS({ user, locations }: StaffPOSProps) {
           setSelectedGuest(null);
           setFullScannerOpen(true);
         }}
-        onSuccessRefresh={() => {
-          if (selectedGuest) {
-            runGuestLookup(selectedGuest.qrToken);
+        onSuccessRefresh={(result) => {
+          setAwardModalOpen(false);
+          setSelectedGuest(null);
+          setFoundGuests([]);
+          setLookupQuery('');
+          if (result) {
+            setPurchaseResult(
+              result.requiresApproval
+                ? `Tranzacție trimisă la aprobare (${result.receiptRef}).`
+                : `+${result.pointsAwarded} puncte acordate (${result.receiptRef}). Sold nou: ${result.newBalance} puncte.`
+            );
           }
           if (tab === 'activity') {
             loadActivity();
