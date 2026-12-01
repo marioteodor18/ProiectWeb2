@@ -518,18 +518,18 @@ export function GuestPortal() {
       {/* 3. RECOMPENSE & BENEFICII                                     */}
       {/* ============================================================ */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl">
               <Gift className="h-6 w-6 text-[var(--color-brand)]" />
               <span>Recompense &amp; Beneficii</span>
             </h2>
-            <p className="text-xs text-[var(--color-text-muted)] sm:text-sm">
+            <p className="mt-2.5 text-xs leading-relaxed text-[var(--color-text-muted)] sm:text-sm">
               Alege ce vrei să primești în schimbul punctelor la Pensiunea Poiana Avrigului și Green Garden Avrig.
             </p>
           </div>
 
-          <div className="flex items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1 text-xs font-semibold">
+          <div className="self-start flex items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1 text-xs font-semibold sm:self-auto">
             {(
               [
                 { id: 'ALL', label: 'Toate' },
