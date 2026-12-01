@@ -91,7 +91,7 @@ export function NotificationBell({ onRefreshNeeded, onNotificationClick }: Notif
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl z-50 overflow-hidden">
+        <div className="fixed right-3 top-16 w-[min(22rem,calc(100vw-1.5rem))] sm:absolute sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl z-50 overflow-hidden">
           {/* Header Dropdown */}
           <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface-muted)] px-4 py-3">
             <div className="flex items-center gap-2">

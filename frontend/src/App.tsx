@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ChevronDown, LogOut, Moon, Sun, Trees, User as UserIcon } from 'lucide-react';
+import { ChevronDown, LogOut, Moon, Sun, Trees, User as UserIcon } from 'lucide-react';
 import { AccountSettings } from './components/AccountSettings';
 import { AuthScreen } from './components/AuthScreen';
 import { GuestPortal } from './components/GuestPortal';
@@ -353,19 +353,6 @@ export function App() {
           <GuestPortal />
         )}
       </main>
-
-      {/* Floating Fast Scan Button for Manager/Owner outside StaffPOS */}
-      {user && user.role !== 'GUEST' && view !== 'staff' && (
-        <button
-          type="button"
-          onClick={() => setGlobalScannerOpen(true)}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-black text-white shadow-2xl transition-all hover:bg-emerald-800 hover:scale-105 active:scale-95 ring-4 ring-emerald-500/30"
-          aria-label="Scanează QR Oaspete"
-        >
-          <Camera className="h-5 w-5 text-emerald-200" />
-          <span>Scanează QR</span>
-        </button>
-      )}
 
       {/* Global Fullscreen Scanner Modal with X */}
       <FullScreenQrScannerModal
