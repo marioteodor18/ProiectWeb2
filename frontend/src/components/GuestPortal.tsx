@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   AlertTriangle,
@@ -55,6 +55,7 @@ export function GuestPortal() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'RESTAURANT' | 'ACCOMMODATION'>('ALL');
   const [confirmReward, setConfirmReward] = useState<RewardItem | null>(null);
+  const qrWrapperRef = useRef<HTMLDivElement>(null);
 
   const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<{
     code: string;
@@ -132,6 +133,74 @@ export function GuestPortal() {
     } finally {
       setRedeemingId(null);
     }
+  }
+
+  function handleSaveWalletCard(walletName: 'Apple Wallet' | 'Google Wallet') {
+    const svgEl = qrWrapperRef.current?.querySelector('svg');
+    if (!svgEl || !summary) return;
+
+    const svgData = new XMLSerializer().serializeToString(svgEl);
+    const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 920;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Fundal smarald
+      const grad = ctx.createLinearGradient(0, 0, 720, 920);
+      grad.addColorStop(0, '#1b5e3c');
+      grad.addColorStop(1, '#0c2f1e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 920);
+
+      // Titlu & nivel
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CARD DIGITAL DE FIDELITATE', 360, 75);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText('Poiana Avrigului & Green Garden', 360, 125);
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(`NIVEL ${summary.tier.tier}`, 360, 170);
+
+      // Cutie albă pentru QR
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(140, 220, 440, 440, 28);
+      ctx.fill();
+
+      ctx.drawImage(img, 175, 255, 370, 370);
+
+      // Cod card
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText(summary.guest.qrToken, 360, 730);
+
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('Arată acest cod QR la recepție sau restaurant', 360, 785);
+
+      const pngUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = pngUrl;
+      link.download = `card-poiana-avrigului-${summary.guest.qrToken}.png`;
+      link.click();
+
+      URL.revokeObjectURL(url);
+      setWalletNotice(`Cardul QR a fost descărcat în telefon pentru ${walletName}!`);
+      setTimeout(() => setWalletNotice(null), 5000);
+    };
+
+    img.src = url;
   }
 
   if (loading && !summary) {
@@ -290,31 +359,29 @@ export function GuestPortal() {
 
           {/* Centru: Sold Mare + Cod QR gata de scanat */}
           <div className="grid items-center gap-6 sm:grid-cols-2">
-            <div className="space-y-3 text-center sm:text-left">
+            <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
               <p className="text-xs font-medium text-emerald-100/80">Sold puncte disponibile</p>
-              <div className="flex items-baseline justify-center gap-2 sm:justify-start">
-                <span className="text-5xl font-black tracking-tight text-white drop-shadow-sm">
-                  {summary.spendableBalance}
-                </span>
-                <span className="text-xl font-bold text-emerald-200">puncte</span>
-              </div>
-
-              <div className="rounded-[var(--radius-sm)] bg-white/10 p-2.5 text-xs text-emerald-50 backdrop-blur">
-                <p className="font-semibold text-white">{summary.guest.name}</p>
-                <p className="text-emerald-200/90">{summary.guest.phone}</p>
-                <p className="mt-1 font-mono text-[11px] text-emerald-300">
-                  Cod card: <strong>{summary.guest.qrToken}</strong>
-                </p>
-              </div>
+              <span className="mt-1.5 text-6xl font-black leading-none tracking-tight text-white drop-shadow-sm">
+                {summary.spendableBalance}
+              </span>
+              <span className="mt-1.5 text-sm font-bold uppercase tracking-widest text-emerald-200">
+                puncte
+              </span>
             </div>
 
-            {/* Codul QR luminos gata de scanare */}
+            {/* Codul QR luminos mărit gata de scanare */}
             <div className="flex flex-col items-center justify-center">
-              <div className="rounded-[var(--radius-lg)] bg-white p-3.5 shadow-2xl ring-4 ring-white/20">
-                <QRCodeSVG value={summary.guest.qrToken} size={150} level="M" />
+              <div
+                ref={qrWrapperRef}
+                className="rounded-2xl bg-white p-4 shadow-2xl ring-4 ring-white/20"
+              >
+                <QRCodeSVG value={summary.guest.qrToken} size={196} level="M" />
               </div>
-              <p className="mt-2 text-center text-xs font-medium text-emerald-100/90">
+              <p className="mt-2.5 text-center text-xs font-medium text-emerald-100/90">
                 Arată acest QR la casă sau recepție
+              </p>
+              <p className="mt-0.5 font-mono text-[11px] text-emerald-300/80">
+                {summary.guest.qrToken}
               </p>
             </div>
           </div>
@@ -346,21 +413,18 @@ export function GuestPortal() {
           </div>
 
           {/* Butoane Apple Wallet / Google Wallet */}
-          <div className="border-t border-white/15 pt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[11px] text-emerald-100/75 flex items-center gap-1.5">
+          <div className="border-t border-white/15 pt-4 space-y-2.5">
+            <p className="text-[11px] text-emerald-100/75 flex items-center justify-center sm:justify-start gap-1.5">
               <Smartphone className="h-3.5 w-3.5 text-emerald-300" />
-              <span>Salvează cardul în portofelul telefonului:</span>
+              <span>Salvează cardul offline pe telefon:</span>
             </p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-3 w-full">
               <button
                 type="button"
-                onClick={() => {
-                  setWalletNotice('Cardul digital de fidelitate este gata pentru Apple Wallet!');
-                  setTimeout(() => setWalletNotice(null), 4000);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0b271c]/80 hover:bg-[#0b271c] border border-white/25 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
+                onClick={() => handleSaveWalletCard('Apple Wallet')}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b271c]/85 hover:bg-[#0b271c] border border-white/30 px-3 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition active:scale-95"
               >
-                <svg viewBox="0 0 28 22" className="h-4 w-5 shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 28 22" className="h-5 w-6 shrink-0" aria-hidden="true">
                   <rect x="1" y="1" width="26" height="20" rx="4" fill="#2C2C2E" stroke="#555" strokeWidth="1" />
                   <rect x="3" y="3.5" width="22" height="5" rx="1.5" fill="#32ADE6" />
                   <rect x="3" y="6.5" width="22" height="5" rx="1.5" fill="#FFCC00" />
@@ -373,13 +437,10 @@ export function GuestPortal() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setWalletNotice('Cardul digital de fidelitate este sincronizat pentru Google Wallet!');
-                  setTimeout(() => setWalletNotice(null), 4000);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0b271c]/80 hover:bg-[#0b271c] border border-white/25 px-3.5 py-2 text-xs font-semibold text-white shadow-md transition active:scale-95"
+                onClick={() => handleSaveWalletCard('Google Wallet')}
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b271c]/85 hover:bg-[#0b271c] border border-white/30 px-3 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md transition active:scale-95"
               >
-                <svg viewBox="0 0 28 22" className="h-4 w-5 shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 28 22" className="h-5 w-6 shrink-0" aria-hidden="true">
                   <rect x="2" y="2" width="24" height="10" rx="3" fill="#4285F4" />
                   <rect x="2" y="5" width="24" height="10" rx="3" fill="#34A853" />
                   <rect x="2" y="8" width="24" height="10" rx="3" fill="#FBBC04" />
