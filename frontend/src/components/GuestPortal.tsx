@@ -403,9 +403,9 @@ export function GuestPortal() {
       {/* ============================================================ */}
       {activeVouchers.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold sm:text-lg">
-              <Ticket className="h-5 w-5 text-[var(--color-brand)]" />
+              <Ticket className="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
               <span>Voucherele tale active ({activeVouchers.length}/3)</span>
             </h2>
             <span className="text-xs text-[var(--color-text-muted)]">

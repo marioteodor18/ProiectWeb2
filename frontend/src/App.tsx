@@ -106,9 +106,9 @@ export function App() {
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <Trees className="h-5 w-5 text-[var(--color-brand)]" />
-            <span className="text-sm font-bold sm:text-base">
+          <div className="flex items-center gap-2 min-w-0">
+            <Trees className="h-5 w-5 shrink-0 text-[var(--color-brand)]" />
+            <span className="truncate text-xs font-bold sm:text-base">
               Poiana Avrigului &amp; Green Garden
             </span>
           </div>
