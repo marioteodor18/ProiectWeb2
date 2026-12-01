@@ -327,7 +327,7 @@ export function GuestPortal() {
     : null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 pt-5 pb-24">
+    <div className="mx-auto w-full max-w-3xl overflow-x-clip space-y-5 px-4 pt-5 pb-24">
       {/* Mesaje de stare / alerte */}
       {summary.spendableBalance < 0 && (
         <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3.5 text-sm text-[var(--color-danger-text)] shadow-sm">

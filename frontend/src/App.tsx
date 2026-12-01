@@ -455,6 +455,10 @@ export function App() {
         ) : !user ? (
           <AuthScreen
             onAuthenticated={(u) => {
+              if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+              }
+              window.scrollTo(0, 0);
               setUser(u);
               setView(defaultViewForRole(u.role));
             }}
