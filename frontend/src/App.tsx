@@ -242,7 +242,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            {user && (
+            {user && user.role !== 'GUEST' && (
               <div className="hidden flex-wrap gap-1 sm:flex">
                 {user.role === 'OWNER' && (
                   <button
@@ -270,32 +270,17 @@ export function App() {
                     Management
                   </button>
                 )}
-                {user.role !== 'GUEST' && (
-                  <button
-                    type="button"
-                    onClick={() => setView('staff')}
-                    className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
-                      view === 'staff'
-                        ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                        : 'hover:bg-[var(--color-surface-muted)]'
-                    }`}
-                  >
-                    Casă / Scanare
-                  </button>
-                )}
-                {user.role === 'GUEST' && (
-                  <button
-                    type="button"
-                    onClick={() => setView('guest')}
-                    className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
-                      view === 'guest'
-                        ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
-                        : 'hover:bg-[var(--color-surface-muted)]'
-                    }`}
-                  >
-                    Cardul meu
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setView('staff')}
+                  className={`rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium ${
+                    view === 'staff'
+                      ? 'bg-[var(--color-brand)] text-[var(--color-brand-fg)]'
+                      : 'hover:bg-[var(--color-surface-muted)]'
+                  }`}
+                >
+                  Casă / Scanare
+                </button>
               </div>
             )}
 
