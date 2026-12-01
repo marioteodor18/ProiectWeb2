@@ -923,30 +923,52 @@ export function ManagerPanel({ user, locations }: ManagerPanelProps) {
               {rewards.map((r) => (
                 <div
                   key={r.id}
-                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#DDE0D5] dark:border-white/10 bg-white dark:bg-[#13261c] p-3.5 shadow-sm text-xs"
+                  className="rounded-2xl border border-[#DDE0D5] dark:border-white/10 bg-white dark:bg-[#13261c] p-4 shadow-sm space-y-3 text-xs"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-extrabold text-[#091A11] dark:text-white">
-                      {r.title}{' '}
-                      <span className="text-[#B08D21] dark:text-[#FDE08D]">
-                        ({r.pointsCost} pct)
-                      </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                        r.isActive
+                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
+                      }`}
+                    >
+                      {r.isActive ? 'Ofertă activă' : 'Dezactivată'}
+                    </span>
+                    <span className="rounded-full bg-[#D4AF37]/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#B08D21] dark:text-[#FDE08D]">
+                      {r.pointsCost} pct
+                    </span>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-extrabold text-[#091A11] dark:text-white leading-snug">
+                      {r.title}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-stone-500 dark:text-emerald-200/70">
+                    <p className="mt-0.5 text-[11px] text-stone-500 dark:text-emerald-200/70">
                       {r.description}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleReward(r.id)}
-                    className={`min-h-[38px] rounded-xl px-3 font-bold transition active:scale-95 ${
-                      r.isActive
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40'
-                        : 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-700/40'
-                    }`}
-                  >
-                    {r.isActive ? 'Activă (Dezactivează)' : 'Dezactivată (Activează)'}
-                  </button>
+
+                  <div className="flex items-center justify-end gap-2 border-t border-[#ECEEE7] dark:border-white/10 pt-2.5">
+                    <button
+                      type="button"
+                      disabled={!r.isActive}
+                      onClick={() => r.isActive && handleToggleReward(r.id)}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-red-200 dark:border-red-500/40 bg-red-50 dark:bg-red-950/50 px-3 text-xs font-extrabold text-red-700 dark:text-red-300 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Dezactivează</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={r.isActive}
+                      onClick={() => !r.isActive && handleToggleReward(r.id)}
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 text-xs font-extrabold text-white shadow-sm transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Activează</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
