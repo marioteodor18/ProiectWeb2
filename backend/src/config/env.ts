@@ -14,6 +14,12 @@ const envSchema = z.object({
   FRONTEND_URL: z.string().default('http://localhost:5173'),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().default(1025),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().default('fidelizare@poianaavrigului.ro'),
 });
 

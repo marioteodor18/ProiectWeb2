@@ -33,10 +33,13 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-poiana}:${POSTGRES_PASSWORD:-poiana_dev_pass}@db:5432/${POSTGRES_DB:-poiana_loyalty}?schema=public
       JWT_SECRET: ${JWT_SECRET:-poiana-avrigului-dev-secret-change-in-prod-2026}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
-      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-5173}
-      SMTP_HOST: mailpit
-      SMTP_PORT: 1025
-      SMTP_FROM: fidelizare@poianaavrigului.ro
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-fidelizare@poianaavrigului.ro}
     ports:
       - "${BACKEND_PORT:-3000}:3000"
 
