@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { AuthUser } from '../types/loyalty';
+import { showToast } from './Toast';
 
 interface AccountSettingsProps {
   user: AuthUser;
@@ -83,6 +84,7 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
         }),
       });
       setSuccess(res.message);
+      showToast(res.message, 'success');
       setCurrentPassword('');
       setNewPassword('');
       setShowPasswordChange(false);

@@ -1,7 +1,8 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { BarChart3, BellRing, CalendarPlus, Crown, ShieldAlert, Users } from 'lucide-react';
+import { BarChart3, BellRing, CalendarPlus, Crown, Download, ShieldAlert, Users } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { LocationItem } from '../types/loyalty';
+import { showToast } from './Toast';
 
 interface OwnerDashboardProps {
   locations: LocationItem[];
@@ -127,15 +128,51 @@ export function OwnerDashboard({ locations }: OwnerDashboardProps) {
     await loadAll();
   }
 
+  function handleExportCsv() {
+    if (!dashboard) return;
+    const esc = (val: string | number) => `"${String(val).replace(/"/g, '""')}"`;
+    const rows: string[] = [
+      ['Secțiune', 'Indicator / Locație / Oaspete', 'Valoare 1', 'Valoare 2', 'Valoare 3'].map(esc).join(','),
+      ['KPI', 'Puncte în circulație', dashboard.pointsInCirculation, '', ''].map(esc).join(','),
+      ['KPI', 'Oaspeți activi (ultimele 2 luni)', dashboard.activeGuestsLast2Months, `Total: ${dashboard.totalVisitingGuests}`, ''].map(esc).join(','),
+      ['KPI', 'Rată de retenție (%)', `${dashboard.retentionRatePercent}%`, `Reveniri: ${dashboard.returningGuests}`, ''].map(esc).join(','),
+      ...dashboard.locationStats.map((l) =>
+        ['Locație', l.name, `Oaspeți: ${l.distinctGuests}`, `Acordate: ${l.totalPointsAwarded}`, `Vouchere: ${l.vouchersUsedCount}`].map(esc).join(',')
+      ),
+      ...dashboard.topLoyalGuests.map((g) =>
+        ['Top Oaspete', g.name, g.phone, g.tier, `${g.earned12m} pct`].map(esc).join(',')
+      ),
+    ];
+    const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `raport-fidelizare-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Raportul CSV a fost descărcat.', 'success');
+  }
+
   if (!dashboard) {
     return (
-      <div className="mx-auto max-w-5xl p-4">
+      <div className="mx-auto max-w-5xl p-4 space-y-5">
         {error ? (
           <div className="rounded-[var(--radius-sm)] bg-[var(--color-danger-bg)] p-4 text-sm text-[var(--color-danger-text)]">
             {error}
           </div>
         ) : (
-          <div className="h-44 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)]" />
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="h-24 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-surface-muted)]" />
+              <div className="h-24 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-surface-muted)]" />
+              <div className="h-24 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-surface-muted)]" />
+              <div className="h-24 animate-pulse rounded-[var(--radius-md)] bg-[var(--color-surface-muted)]" />
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="h-56 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)]" />
+              <div className="h-56 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)]" />
+            </div>
+          </>
         )}
       </div>
     );
@@ -143,6 +180,22 @@ export function OwnerDashboard({ locations }: OwnerDashboardProps) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-extrabold text-[var(--color-text)]">Raport Executiv</h1>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Performanță program fidelizare &amp; retenție clienți
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-xs font-bold text-[var(--color-text)] shadow-sm hover:border-[var(--color-brand)] transition"
+        >
+          <Download className="h-4 w-4 text-[var(--color-brand)]" />
+          <span>Exportă raport CSV</span>
+        </button>
+      </div>
       {error && (
         <div className="rounded-[var(--radius-sm)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3 text-sm text-[var(--color-danger-text)]">
           {error}

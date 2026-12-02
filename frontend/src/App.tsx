@@ -9,6 +9,7 @@ import { StaffPOS } from './components/StaffPOS';
 import { FullScreenQrScannerModal } from './components/FullScreenQrScannerModal';
 import { AwardPointsModal, ScannedGuest } from './components/AwardPointsModal';
 import { NotificationBell, NotificationItem } from './components/NotificationBell';
+import { ToastContainer } from './components/Toast';
 import { apiFetch, getStoredToken, setStoredToken } from './lib/api';
 import { AuthUser, LocationItem } from './types/loyalty';
 
@@ -485,6 +486,8 @@ export function App() {
           setGlobalScannerOpen(true);
         }}
       />
+
+      <ToastContainer />
     </div>
   );
 }

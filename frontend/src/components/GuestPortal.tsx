@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api';
 import { GuestSummaryResponse, RewardItem } from '../types/loyalty';
+import { CelebrationBurst } from './CelebrationBurst';
+import { showToast } from './Toast';
 
 export function GuestPortal() {
   const [summary, setSummary] = useState<GuestSummaryResponse | null>(null);
@@ -55,8 +57,10 @@ export function GuestPortal() {
   const [confirmReward, setConfirmReward] = useState<RewardItem | null>(null);
   const [activeTab, setActiveTab] = useState<'card' | 'vouchers' | 'rewards' | 'history'>('card');
   const [cardQrExpanded, setCardQrExpanded] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const qrWrapperRef = useRef<HTMLDivElement>(null);
   const handledExpiredIdsRef = useRef<Set<string>>(new Set());
+  const prevTierRef = useRef<string | null>(null);
 
   const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<{
     code: string;
@@ -82,6 +86,15 @@ export function GuestPortal() {
         }>('/api/guest/rewards'),
       ]);
       setSummary(sumRes);
+      if (
+        prevTierRef.current &&
+        prevTierRef.current !== sumRes.tier.tier &&
+        (sumRes.tier.tier === 'SILVER' || sumRes.tier.tier === 'GOLD')
+      ) {
+        setCelebrate(true);
+        showToast(`Felicitări! Ai atins nivelul ${sumRes.tier.tier}!`, 'success');
+      }
+      prevTierRef.current = sumRes.tier.tier;
       setRewards(rewRes.rewards);
       setActiveCampaigns(rewRes.activeCampaigns);
     } catch (err) {
@@ -165,9 +178,10 @@ export function GuestPortal() {
       );
       setNowMs(Date.now());
       setConfirmReward(null);
-      setActionMsg(
-        `Voucher activat pentru „${res.voucher.reward.title}”. Îl găsești în secțiunea Vouchere.`
-      );
+      setCelebrate(true);
+      const msg = `Voucher activat pentru „${res.voucher.reward.title}”. Îl găsești în secțiunea Vouchere.`;
+      setActionMsg(msg);
+      showToast(msg, 'success');
       await loadData();
       setActiveTab('vouchers');
     } catch (err) {
@@ -239,6 +253,7 @@ export function GuestPortal() {
 
       URL.revokeObjectURL(url);
       setWalletNotice(`Cardul QR a fost descărcat în telefon pentru ${walletName}!`);
+      showToast(`Cardul QR a fost descărcat pentru ${walletName}!`, 'info');
       setTimeout(() => setWalletNotice(null), 5000);
     };
 
@@ -247,8 +262,18 @@ export function GuestPortal() {
 
   if (loading && !summary) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        <div className="h-64 animate-pulse rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)]" />
+      <div className="mx-auto max-w-3xl px-4 py-6 space-y-5">
+        <div className="h-52 animate-pulse rounded-3xl bg-[#0F2A1E]/25 dark:bg-white/10" />
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="h-28 animate-pulse rounded-2xl bg-[var(--color-surface-muted)]" />
+          <div className="h-28 animate-pulse rounded-2xl bg-[var(--color-surface-muted)]" />
+          <div className="h-28 animate-pulse rounded-2xl bg-[var(--color-surface-muted)]" />
+        </div>
+        <div className="space-y-2.5">
+          <div className="h-16 animate-pulse rounded-2xl bg-[var(--color-surface-muted)]" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[var(--color-surface-muted)]" />
+          <div className="h-16 animate-pulse rounded-2xl bg-[var(--color-surface-muted)]" />
+        </div>
       </div>
     );
   }
@@ -328,6 +353,7 @@ export function GuestPortal() {
 
   return (
     <div className="mx-auto w-full max-w-3xl overflow-x-clip space-y-5 px-4 pt-5 pb-24">
+      <CelebrationBurst active={celebrate} onDone={() => setCelebrate(false)} />
       {/* Mesaje de stare / alerte */}
       {summary.spendableBalance < 0 && (
         <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-3.5 text-sm text-[var(--color-danger-text)] shadow-sm">
