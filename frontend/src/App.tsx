@@ -210,7 +210,8 @@ export function App() {
   const isGuestPortalView = Boolean((user && user.role === 'GUEST' && view === 'guest') || (!checkingSession && !user));
   const isManagerForestView = Boolean(
     user &&
-      ((user.role === 'MANAGER' || user.role === 'OWNER') && view === 'manager' ||
+      ((user.role === 'OWNER' && view === 'owner') ||
+        ((user.role === 'MANAGER' || user.role === 'OWNER') && view === 'manager') ||
         (user.role !== 'GUEST' && view === 'staff'))
   );
   const isDarkHeaderView = isGuestPortalView || isManagerForestView;
