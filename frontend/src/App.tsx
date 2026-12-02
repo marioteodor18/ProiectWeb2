@@ -227,7 +227,7 @@ export function App() {
       }`}
     >
       <header
-        className={`sticky top-0 z-20 backdrop-blur ${
+        className={`sticky top-0 z-40 backdrop-blur ${
           isDarkHeaderView
             ? `border-b border-white/10 ${isManagerForestView ? 'bg-[#0D291A]' : 'bg-[#0A1C13]'} text-white`
             : 'border-b border-[var(--color-border)] bg-[var(--color-surface)]/95'

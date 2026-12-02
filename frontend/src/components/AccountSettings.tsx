@@ -34,6 +34,7 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
   const [phone, setPhone] = useState(user.phone);
   const [email, setEmail] = useState(user.email);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? '');
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
@@ -84,6 +85,7 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
       setSuccess(res.message);
       setCurrentPassword('');
       setNewPassword('');
+      setShowPasswordChange(false);
       onUserUpdated(res.user);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Eroare la actualizarea profilului.');
@@ -113,7 +115,7 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
               <span>Contul meu</span>
             </h1>
             <p className="text-xs text-[var(--color-text-muted)] mt-1">
-              Vizualizează și actualizează datele contului și parola de acces.
+              Gestionează datele tale de contact și securitatea contului.
             </p>
           </div>
 
@@ -236,38 +238,76 @@ export function AccountSettings({ user, onUserUpdated, onBack }: AccountSettings
           </div>
 
           <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-              Securitate &amp; Schimbare Parolă (Opțional)
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">
-                  <KeyRound className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                  <span>Parola curentă</span>
-                </label>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Necesară la modificări sensibile"
-                  className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-[var(--color-brand)] focus:outline-none"
-                />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Securitate
+                </h3>
+                {!showPasswordChange && (
+                  <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                    Actualizează parola de acces oricând dorești.
+                  </p>
+                )}
               </div>
-              <div>
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">
-                  <Lock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                  <span>Noua parolă (opțional)</span>
-                </label>
-                <input
-                  type="password"
-                  minLength={4}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Lasă gol dacă nu schimbi"
-                  className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-[var(--color-brand)] focus:outline-none"
-                />
-              </div>
+              {!showPasswordChange ? (
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordChange(true)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)]/50 px-3.5 text-xs font-semibold text-[var(--color-text)] hover:border-[var(--color-brand)] transition"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-[var(--color-brand)]" />
+                  <span>Schimbă parola</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPasswordChange(false);
+                    setCurrentPassword('');
+                    setNewPassword('');
+                  }}
+                  className="text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition"
+                >
+                  Anulează
+                </button>
+              )}
             </div>
+
+            {showPasswordChange && (
+              <div className="grid gap-4 sm:grid-cols-2 pt-1">
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">
+                    <KeyRound className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                    <span>Parola actuală</span>
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Introdu parola actuală"
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-[var(--color-brand)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[var(--color-text)]">
+                    <Lock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                    <span>Parola nouă</span>
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={4}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minim 4 caractere"
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:border-[var(--color-brand)] focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Buton centrat pe mijloc */}

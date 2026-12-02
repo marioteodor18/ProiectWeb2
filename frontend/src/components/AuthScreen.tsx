@@ -31,6 +31,63 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Forgot password inline flow
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotResetToken, setForgotResetToken] = useState<string | null>(null);
+  const [forgotCode, setForgotCode] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
+
+  async function handleForgotSendCode() {
+    setError(null);
+    setForgotSuccess(null);
+    setForgotLoading(true);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        resetSessionToken: string | null;
+        message: string;
+      }>('/api/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ identifier: forgotIdentifier }),
+      });
+      setForgotResetToken(res.resetSessionToken);
+      setForgotSuccess(res.message);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare la trimiterea codului.');
+    } finally {
+      setForgotLoading(false);
+    }
+  }
+
+  async function handleForgotResetSubmit() {
+    if (!forgotResetToken) return;
+    setError(null);
+    setForgotSuccess(null);
+    setForgotLoading(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; message: string }>('/api/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          resetSessionToken: forgotResetToken,
+          code: forgotCode,
+          newPassword: forgotNewPassword,
+        }),
+      });
+      setForgotSuccess(res.message);
+      setForgotOpen(false);
+      setForgotResetToken(null);
+      setForgotCode('');
+      setForgotNewPassword('');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Eroare la resetarea parolei.');
+    } finally {
+      setForgotLoading(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -89,6 +146,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       {/* MAIN INTERACTIVE LOGIN CARD (Overlaps Hero smoothly) */}
       <div className="relative z-20 -mt-8 flex flex-1 flex-col justify-between rounded-t-[32px] bg-[#FBF8F3] dark:bg-[#0F2A1E] px-6 pt-6 pb-7 shadow-[0_-12px_30px_rgba(9,26,19,0.35)]">
         <div>
+          {forgotSuccess && !forgotOpen && (
+            <div className="mb-4 rounded-2xl border border-emerald-400/50 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+              ✓ {forgotSuccess}
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
@@ -132,12 +195,26 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 </div>
 
                 <div>
-                  <label
-                    className="mb-1 block text-[11px] font-bold text-[#0F2A1E] dark:text-emerald-100"
-                    htmlFor="auth-password"
-                  >
-                    Parolă *
-                  </label>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label
+                      className="text-[11px] font-bold text-[#0F2A1E] dark:text-emerald-100"
+                      htmlFor="auth-password"
+                    >
+                      Parolă *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotOpen((o) => !o);
+                        setForgotIdentifier(identifier);
+                        setError(null);
+                        setForgotSuccess(null);
+                      }}
+                      className="text-[11px] font-bold text-[#1F513B] dark:text-[#E5C365] hover:opacity-80 transition"
+                    >
+                      Ai uitat parola?
+                    </button>
+                  </div>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1F513B]/60 dark:text-emerald-300/60" />
                     <input
@@ -160,6 +237,90 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     </button>
                   </div>
                 </div>
+
+                {/* Inline Forgot Password Box */}
+                {forgotOpen && (
+                  <div className="animate-tab-enter space-y-2.5 rounded-2xl border border-[#E5C365]/60 bg-white dark:bg-[#091A13] p-3.5 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-[#091A13] dark:text-white">
+                        Resetare parolă pe email
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotOpen(false);
+                          setForgotResetToken(null);
+                        }}
+                        className="text-[11px] font-semibold text-stone-400 hover:text-[#091A13] dark:hover:text-white"
+                      >
+                        Închide
+                      </button>
+                    </div>
+
+                    {forgotSuccess && (
+                      <p className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-2 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
+                        ✓ {forgotSuccess}
+                      </p>
+                    )}
+
+                    {!forgotResetToken ? (
+                      <>
+                        <p className="text-[11px] leading-relaxed text-stone-500 dark:text-emerald-200/75">
+                          Introdu adresa de email sau telefonul contului și îți trimitem pe email codul de 6 cifre.
+                        </p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={forgotIdentifier}
+                            onChange={(e) => setForgotIdentifier(e.target.value)}
+                            placeholder="Email sau telefon"
+                            className="min-h-[40px] flex-1 rounded-xl border border-[#E6DEC8] dark:border-white/15 bg-[#FBF8F3] dark:bg-[#0F2A1E] px-3 text-xs text-[#091A13] dark:text-white focus:border-[#1F513B] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={forgotLoading || forgotIdentifier.trim().length < 3}
+                            onClick={handleForgotSendCode}
+                            className="min-h-[40px] shrink-0 rounded-xl bg-[#0F2A1E] px-3.5 text-[11px] font-extrabold text-[#F5E1A4] hover:bg-[#163B2B] transition disabled:opacity-50"
+                          >
+                            {forgotLoading ? 'Se trimite...' : 'Trimite'}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={forgotCode}
+                          onChange={(e) => setForgotCode(e.target.value)}
+                          placeholder="Codul de 6 cifre din email"
+                          className="min-h-[40px] w-full rounded-xl border border-[#E6DEC8] dark:border-white/15 bg-[#FBF8F3] dark:bg-[#0F2A1E] px-3 text-xs font-mono font-bold text-[#091A13] dark:text-white focus:border-[#1F513B] focus:outline-none"
+                        />
+                        <input
+                          type="password"
+                          minLength={4}
+                          value={forgotNewPassword}
+                          onChange={(e) => setForgotNewPassword(e.target.value)}
+                          placeholder="Parola nouă (minim 4 caractere)"
+                          className="min-h-[40px] w-full rounded-xl border border-[#E6DEC8] dark:border-white/15 bg-[#FBF8F3] dark:bg-[#0F2A1E] px-3 text-xs text-[#091A13] dark:text-white focus:border-[#1F513B] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            forgotLoading ||
+                            forgotCode.trim().length !== 6 ||
+                            forgotNewPassword.length < 4
+                          }
+                          onClick={handleForgotResetSubmit}
+                          className="min-h-[40px] w-full rounded-xl bg-gradient-to-r from-[#D8AE48] to-[#E5C365] text-[11px] font-extrabold text-[#091A13] transition hover:brightness-105 disabled:opacity-50"
+                        >
+                          {forgotLoading ? 'Se salvează...' : 'Confirmă parola nouă'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-end pt-0.5">
                   <span className="flex items-center gap-1 text-[11px] font-semibold text-[#1F513B] dark:text-emerald-200/80">
