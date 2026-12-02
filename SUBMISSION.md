@@ -1,5 +1,5 @@
 # SUBMISSION · P05 · Roman Mario Teodor
-- Live URL: http://localhost:5173
+- Live URL: https://fidelizare-poianaavrigului.duckdns.org (local: http://localhost:5173)
 - Repo: https://github.com/marioteodor18/ProiectWeb2
 - Conturi de test: oaspete@exemplu.ro / parola123 · receptie.poiana@poianaavrigului.ro / parola123 · receptie.greengarden@poianaavrigului.ro / parola123 · manager.poiana@poianaavrigului.ro / parola123 · manager.greengarden@poianaavrigului.ro / parola123 · proprietar@poianaavrigului.ro / parola123
 - Rulare locală: docker compose up -d --build (vezi README.md)
