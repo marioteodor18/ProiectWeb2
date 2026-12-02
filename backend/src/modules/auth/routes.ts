@@ -7,10 +7,39 @@ import { z } from 'zod';
 import { env } from '../../config/env.js';
 import { prisma } from '../../config/prisma.js';
 import { AppError, authenticateJWT, signAuthToken } from '../../middleware/auth.js';
+import { createRateLimiter } from '../../middleware/rateLimit.js';
 import { grantPointsLotAndOffsetDebt, SIGNUP_BONUS_POINTS } from '../loyalty/service.js';
 import { sendEmailSafely } from '../notifications/mailer.js';
 
 export const authRouter = Router();
+
+const loginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  keyPrefix: 'auth-login',
+  message: 'Prea multe încercări de autentificare. Încearcă din nou în câteva minute.',
+});
+
+const registerLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 8,
+  keyPrefix: 'auth-register',
+  message: 'Prea multe conturi create de pe această adresă. Încearcă mai târziu.',
+});
+
+const forgotPasswordLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  keyPrefix: 'auth-forgot',
+  message: 'Ai solicitat prea multe coduri de resetare. Așteaptă câteva minute.',
+});
+
+const resetPasswordLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  keyPrefix: 'auth-reset',
+  message: 'Prea multe încercări de resetare parolă. Încearcă din nou mai târziu.',
+});
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Numele trebuie să aibă minim 2 caractere.'),
@@ -27,7 +56,7 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Introdu parola.'),
 });
 
-authRouter.post('/register', async (req, res, next) => {
+authRouter.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const data = registerSchema.parse(req.body);
     const now = new Date();
@@ -99,7 +128,7 @@ authRouter.post('/register', async (req, res, next) => {
   }
 });
 
-authRouter.post('/login', async (req, res, next) => {
+authRouter.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const data = loginSchema.parse(req.body);
     const normalized = data.identifier.toLowerCase();
@@ -345,7 +374,7 @@ async function sendPasswordChangedEmail(name: string, email: string | null | und
   );
 }
 
-authRouter.post('/forgot-password', async (req, res, next) => {
+authRouter.post('/forgot-password', forgotPasswordLimiter, async (req, res, next) => {
   try {
     const { identifier } = forgotPasswordSchema.parse(req.body);
     const normalized = identifier.toLowerCase();
@@ -408,7 +437,7 @@ authRouter.post('/forgot-password', async (req, res, next) => {
   }
 });
 
-authRouter.post('/reset-password', async (req, res, next) => {
+authRouter.post('/reset-password', resetPasswordLimiter, async (req, res, next) => {
   try {
     const data = resetPasswordSchema.parse(req.body);
 
