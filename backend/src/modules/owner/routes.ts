@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../config/prisma.js';
 import { authenticateJWT, requireRole } from '../../middleware/auth.js';
 import { addCalendarMonths, calculateTier } from '../loyalty/rules.js';
+import { computeCohortRetention } from './cohorts.js';
 
 export const ownerRouter = Router();
 
@@ -150,6 +151,8 @@ ownerRouter.get('/dashboard', async (_req, res, next) => {
       .sort((a, b) => b.earned12m - a.earned12m)
       .slice(0, 10);
 
+    const cohorts = computeCohortRetention(approvedTxAll, now);
+
     res.json({
       pointsInCirculation: inCirculationAgg._sum.remainingPoints ?? 0,
       activeGuestsLast2Months: activeGuestIds.size,
@@ -159,6 +162,7 @@ ownerRouter.get('/dashboard', async (_req, res, next) => {
       unacknowledgedAlertsCount,
       locationStats,
       topLoyalGuests,
+      cohorts,
     });
   } catch (err) {
     next(err);

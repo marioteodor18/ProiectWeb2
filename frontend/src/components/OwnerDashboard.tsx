@@ -33,6 +33,15 @@ interface DashboardData {
     earned12m: number;
     tier: string;
   }>;
+  cohorts?: Array<{
+    cohortMonth: string;
+    size: number;
+    retention: Array<{
+      monthOffset: number;
+      guestsCount: number;
+      percent: number;
+    }>;
+  }>;
 }
 
 interface CampaignItem {
@@ -141,6 +150,17 @@ export function OwnerDashboard({ locations }: OwnerDashboardProps) {
       ),
       ...dashboard.topLoyalGuests.map((g) =>
         ['Top Oaspete', g.name, g.phone, g.tier, `${g.earned12m} pct`].map(esc).join(',')
+      ),
+      ...(dashboard.cohorts ?? []).map((c) =>
+        [
+          'Cohortă',
+          c.cohortMonth,
+          `Oaspeți: ${c.size}`,
+          c.retention.map((r) => `L+${r.monthOffset}: ${r.percent}% (${r.guestsCount})`).join(' | '),
+          '',
+        ]
+          .map(esc)
+          .join(',')
       ),
     ];
     const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -276,6 +296,79 @@ export function OwnerDashboard({ locations }: OwnerDashboardProps) {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Retenție pe cohorte lunare */}
+      <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-card)]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-bold">
+            <BarChart3 className="h-5 w-5 text-[var(--color-brand)]" />
+            <span>Retenție pe cohorte (lunar)</span>
+          </h2>
+          <span className="text-[11px] text-[var(--color-text-muted)]">
+            Grupare după luna primei vizite (Luna 0 = 100%)
+          </span>
+        </div>
+
+        {!dashboard.cohorts || dashboard.cohorts.length === 0 ? (
+          <p className="text-sm text-[var(--color-text-muted)]">Nu există date pentru cohorte.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[460px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--color-border)] text-[var(--color-text-muted)]">
+                  <th className="py-2 pr-3 font-semibold">Cohortă</th>
+                  <th className="py-2 px-2 font-semibold">Oaspeți</th>
+                  {Array.from(
+                    { length: Math.max(...dashboard.cohorts.map((c) => c.retention.length)) },
+                    (_, idx) => (
+                      <th key={idx} className="py-2 px-2 text-center font-semibold">
+                        Luna {idx === 0 ? '0' : `+${idx}`}
+                      </th>
+                    )
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--color-border)]">
+                {dashboard.cohorts.map((c) => {
+                  const maxCols = Math.max(...dashboard.cohorts!.map((x) => x.retention.length));
+                  return (
+                    <tr key={c.cohortMonth}>
+                      <td className="py-2 pr-3 font-bold">{c.cohortMonth}</td>
+                      <td className="py-2 px-2 text-[var(--color-text-muted)]">{c.size}</td>
+                      {Array.from({ length: maxCols }, (_, idx) => {
+                        const cell = c.retention[idx];
+                        if (!cell) {
+                          return (
+                            <td key={idx} className="py-2 px-2 text-center text-[var(--color-text-muted)]">
+                              —
+                            </td>
+                          );
+                        }
+                        const bgClass =
+                          cell.percent >= 60
+                            ? 'bg-emerald-600/20 text-emerald-800 dark:text-emerald-200 font-bold'
+                            : cell.percent >= 25
+                            ? 'bg-emerald-500/10 text-[var(--color-text)] font-semibold'
+                            : 'bg-[var(--color-surface-muted)]/60 text-[var(--color-text-muted)]';
+                        return (
+                          <td key={idx} className="py-1.5 px-1.5 text-center">
+                            <span
+                              title={`${cell.guestsCount} din ${c.size} oaspeți`}
+                              className={`inline-block min-w-[54px] rounded-lg px-2 py-1 ${bgClass}`}
+                            >
+                              {cell.percent}%
+                            </span>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Top Loyal Guests & Anti-Fraud Alerts */}
